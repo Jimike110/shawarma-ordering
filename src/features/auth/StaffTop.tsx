@@ -10,7 +10,17 @@ export function StaffTop() {
   return (
     <>
       <div className="staff-top">
-        <Link to={user?.owner ? '/owner' : '/staff/choose'}>{user?.display_name}</Link>
+        <Link
+          to={
+            user?.account_type === 'provider'
+              ? '/provider'
+              : user?.owner
+                ? '/owner'
+                : '/staff/choose'
+          }
+        >
+          {user?.display_name}
+        </Link>
         {user?.account_type !== 'kitchen' && <Link to="/staff/account">Пароль</Link>}
         <button
           className="text-link"

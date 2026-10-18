@@ -18,6 +18,42 @@ The business's saved database settings are authoritative. Bundled JSON files and
 
 An account may be a manager at one store and a worker at another. Owners do not need individual store assignments.
 
+## Provider billing
+
+The separate `/provider` workspace has **Обзор / Ставки / Заказы / Расчёты**. Owners use secondary **Расчёты за сервис** at `/owner/billing`. Both see the same contractual ledger; it is not banking, tax accounting or proof that a customer paid at pickup.
+
+After migration `012_provider_billing.sql` and matching backend/frontend deployment, provision the provider from the repository root in PowerShell:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\staff-admin.ps1 -Mode provider -Username provider -DisplayName "Поставщик сервиса"
+```
+
+The script reads a password with hidden input; execution-policy bypass applies only to this process. For a hosted target, securely set its direct `DATABASE_URL` and add `-Hosted`. Administrative recovery uses `-Mode provider-recovery -Username provider` and revokes sessions. Never put passwords in command arguments or chat. Sign in at `/provider` or `/kitchen`; provider accounts redirect to their own dashboard.
+
+Owners cannot create/edit/reset provider accounts through staff administration. Provider accounts cannot access kitchen, staff, privacy or support operations. Server/database administrators still control the underlying records; this is not an independently hosted financial ledger.
+
+### Activation and prices
+
+1. Back up and rehearse migrations, then adopt the [reviewed poster menu](MENU_SOURCE.md). Exactly twenty dishes must be identified by source bindings, not guessed categories.
+2. Agree the contract, tax/receipt treatment and standing rate-control authority. The UI acknowledgement is not a substitute for that agreement.
+3. The owner reviews all current/new prices at `/owner/billing` and acknowledges the one-time increase and provider rate-control terms.
+4. The provider reviews and activates at `/provider`. This transaction increases those twenty dishes by 10 ₽ once and sets their rates to 10 ₽ per unit. Drinks and standalone extras start at zero; toppings inside dishes earn no extra fee. A menu edit invalidates the preview; activation cannot repeat the increase.
+
+Migration, account creation and preview do not activate billing. Existing orders remain unbilled, even if completed later. New products start at zero. Subsequent rates are whole rubles from zero to the published item price before extras and do not change selling prices. Reduce the rate before reducing a selling price below it.
+
+### Reconciliation
+
+- Checkout freezes rates; completion accrues `quantity × rate` once. Cancelled orders earn nothing. Financial views exclude customer names, comments and receipt tokens.
+- Earnings use completion dates in Moscow; ordinary analytics still use creation dates. Amounts on unfinished orders are expectations, not debt. Staff-reported collection is not verified payment.
+- Issue completed Monday–Sunday weekly statements in **Расчёты**. Statements remain fixed; export CSV copies for accounting. Later corrections are separate entries in the later week.
+- Either party can request quantity-based refunds or signed monetary corrections with a structured reason. Only the provider approves/posts them. Negative amounts reduce the debt; requests alone have no financial effect.
+- Owners report transfers; only provider confirmation reduces the balance. The provider can record an otherwise unreported receipt directly. Partial payments allocate to oldest issued statements; overpayments remain credit. Reverse a confirmed payment through an opposite entry, never deletion. References are operation identifiers, not people/card details.
+- Store filters narrow earnings and order entries. Statements, transfers and the overall balance are labelled business-wide. Use date ranges and pagination to inspect older records. Same-scope refresh failures retain explicitly stale data rather than showing zero.
+
+Financial API amounts are integer **kopecks**; menu prices/rates remain integer rubles. Writes require password confirmation within five minutes. Retrying a failed confirmation dialog retains the same action key; inspect the history before abandoning an ambiguous transfer and entering it again.
+
+Receipt expiry deletes detailed billing order records and lookup links. Non-personal entries, rate history, aggregated product quantities, statements and balances survive. Later CSV exports contain summary rows where receipt details expired. Keep statutory archives in accounting systems and approve financial retention arrangements before real billing.
+
 ## Begin a shift
 
 1. Open `/kitchen` or the private Android app and sign in with the shared login for this store. Owners/managers retain personal accounts.

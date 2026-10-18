@@ -19,6 +19,13 @@ interface Event {
 }
 
 const actionLabels: Record<string, string> = {
+  'billing.rates': 'Изменение ставки сервиса',
+  'billing.acknowledge': 'Согласование условий сервиса',
+  'billing.activation': 'Активация расчёта сервиса',
+  'billing.statements': 'Недельная ведомость сервиса',
+  'billing.adjustments': 'Корректировка расчётов сервиса',
+  'billing.payments': 'Запись или подтверждение перевода',
+  'provider.account': 'Настройка доступа поставщика',
   'privacy.publish': 'Публикация документов',
   'privacy.retention': 'Настройка сроков хранения',
   'privacy.request.verify': 'Проверка принадлежности данных',
@@ -110,9 +117,7 @@ export function ActivityPanel({
               {typeof e.details.status === 'string' &&
                 statusLabels[e.details.status as keyof typeof statusLabels]}
               {e.details.reason ? ' · ' + String(e.details.reason) : ''}
-              {e.details.cancellation_reason
-                ? ' · ' + String(e.details.cancellation_reason)
-                : ''}
+              {e.details.cancellation_reason ? ' · ' + String(e.details.cancellation_reason) : ''}
               {typeof e.details.paused === 'boolean' &&
                 (e.details.paused ? ' · Пауза' : ' · Возобновление')}
               {typeof e.details.owner_stopped === 'boolean' &&

@@ -23,6 +23,7 @@ func New(store *Store, c Config) *API {
 	a := &API{Store: store, Config: c}
 	store.Telegram = c.Telegram
 	mux := http.NewServeMux()
+	a.registerBilling(mux)
 	mux.HandleFunc("GET /api/support/config", a.supportConfig)
 	mux.HandleFunc("POST /api/support/threads", a.supportCustomer)
 	mux.HandleFunc("GET /api/support/thread", a.supportCustomer)

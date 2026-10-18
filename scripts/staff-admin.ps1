@@ -1,5 +1,5 @@
 ﻿param(
-    [ValidateSet('bootstrap', 'recovery')][string]$Mode = 'bootstrap',
+    [ValidateSet('bootstrap', 'recovery', 'provider', 'provider-recovery')][string]$Mode = 'bootstrap',
     [string]$Username = 'owner',
     [string]$DisplayName = 'Владелец',
     [switch]$Hosted

@@ -125,6 +125,16 @@ func syncBusinessCatalog(ctx context.Context, tx *sql.Tx, changes ...catalogChan
 		return e
 	}
 	// A normal owner edit fans out only the affected item, not the entire catalogue.
+	for _, p := range products {
+		if e = checkBillingPrice(ctx, tx, "product", p.ID, p.Price); e != nil {
+			return e
+		}
+	}
+	for _, t := range toppings {
+		if e = checkBillingPrice(ctx, tx, "topping", t.ID, t.StandalonePrice); e != nil {
+			return e
+		}
+	}
 	// Migration, store creation and reviewed bulk imports deliberately synchronize everything.
 	if len(changes) > 0 {
 		selectedProducts := []catalogProduct{}

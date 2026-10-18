@@ -58,9 +58,8 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
         signal: controller.signal,
       });
     let response = await request();
-    const staffPath = /^(\/(staff|owner|kitchen)\/|\/auth\/(me|logout|change-password)$)/.test(
-      path,
-    );
+    const staffPath =
+      /^(\/(staff|owner|provider|kitchen)\/|\/auth\/(me|logout|change-password)$)/.test(path);
     if (
       response.status === 401 &&
       staffPath &&
@@ -72,7 +71,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     if (!response.ok) {
       if (
         response.status === 401 &&
-        /^(\/(staff|owner)\/|\/auth\/(me|logout|change-password)$)/.test(path)
+        /^(\/(staff|owner|provider)\/|\/auth\/(me|logout|change-password)$)/.test(path)
       )
         window.dispatchEvent(new Event('staff-session-expired'));
       throw new ApiError(

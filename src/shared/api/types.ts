@@ -94,7 +94,7 @@ export type IntakeBlocker =
   'archived' | 'unpublished' | 'privacy_unpublished' | 'owner_stopped' | 'paused' | 'outside_hours';
 
 export interface StaffAccount {
-  account_type?: 'person' | 'kitchen';
+  account_type?: 'person' | 'kitchen' | 'provider';
   kitchen_store_id?: number;
   device_id?: number;
   device_label?: string;

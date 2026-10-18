@@ -7,6 +7,7 @@ import (
 
 	"context"
 	"strconv"
+	"strings"
 
 	"time"
 )
@@ -58,6 +59,10 @@ func (a *API) authenticated(next http.HandlerFunc, allowPasswordChange bool) htt
 		}
 		if u.PasswordRequired && !allowPasswordChange {
 			reply(w, 403, map[string]string{"error": "Сначала смените временный пароль.", "code": "password_change_required"})
+			return
+		}
+		if u.AccountType == "provider" && !strings.HasPrefix(r.URL.Path, "/api/provider/") && !strings.HasPrefix(r.URL.Path, "/api/auth/") {
+			reply(w, 403, map[string]string{"error": "У поставщика нет доступа к рабочим данным магазина."})
 			return
 		}
 		ctx := context.WithValue(r.Context(), accountKey{}, u)

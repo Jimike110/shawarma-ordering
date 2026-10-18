@@ -113,7 +113,9 @@ export function OwnerLayout() {
         ? 'Сообщения гостей'
         : location.pathname === '/owner/menu'
           ? 'Общее меню'
-          : (destinations.find((d) => d.path === location.pathname)?.label ?? 'Обзор');
+          : location.pathname === '/owner/billing'
+            ? 'Расчёты за сервис'
+            : (destinations.find((d) => d.path === location.pathname)?.label ?? 'Обзор');
   useEffect(() => {
     document.title = title + ' · Управление бизнесом';
   }, [title]);
@@ -153,6 +155,7 @@ export function OwnerLayout() {
           {nav}
           <div className="owner-secondary">
             <NavLink to="/owner/menu">Общее меню</NavLink>
+            <NavLink to={href('/owner/billing')}>Расчёты за сервис</NavLink>
             <NavLink to={href('/owner/support')}>
               <MessageCircle size={19} />
               Сообщения гостей
@@ -205,6 +208,7 @@ export function OwnerLayout() {
               </p>
               <Link to={href('/owner/privacy')}>Персональные данные</Link>
               <Link to="/owner/menu">Общее меню</Link>
+              <Link to={href('/owner/billing')}>Расчёты за сервис</Link>
               <Link to={href('/owner/support')}>Сообщения гостей</Link>
               <Link to="/staff/account">Сменить пароль</Link>
               <button

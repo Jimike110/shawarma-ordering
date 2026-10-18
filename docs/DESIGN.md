@@ -6,6 +6,8 @@ The product is pickup ordering for stores within one business. Design must not i
 
 ## Visual language
 
+Provider billing has a separate workspace and account identity, never an owner impersonation mode. Distinguish expected remuneration, accrued earnings, reported transfers and confirmed receipt. Rates are internal; customer prices stay unchanged on rate edits. Financial statement/transfer balances are business-wide even when order rows are filtered by store. Keep these scope labels visible and retain the four main owner destinations.
+
 Menu editing belongs to the business-wide owner **Общее меню** screen, visibly labelled **Для всего бизнеса**. Store selection must not narrow a global edit. Kitchen **Стоп-лист** exposes availability switches and search without content/price/deletion controls, including for managers. Explain that new offers start unavailable and flag conflicting legacy versions for review. Keep the four main owner destinations; expose the shared menu in the header and secondary navigation.
 
 - Load the bundled **Inter Variable** font from `/fonts/InterVariable.woff2`, including Cyrillic. A CSS family name without the font asset is insufficient. Provenance/license: [font credits](../public/fonts/CREDITS.md).

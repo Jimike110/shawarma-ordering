@@ -12,6 +12,7 @@ import { StaffTop } from '@/features/auth/StaffTop';
 
 export function StaffHome() {
   const { user } = useAuth();
+  if (user?.account_type === 'provider') return <Navigate to="/provider" replace />;
   if (user?.owner) return <Navigate to="/owner" replace />;
   if (user?.memberships.length === 1)
     return <Navigate to={'/staff/stores/' + user.memberships[0].store_id} replace />;

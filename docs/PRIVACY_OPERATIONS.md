@@ -4,6 +4,8 @@ This application implements privacy controls to support the operator's work unde
 
 Start with [deployment launch gates](DEPLOYMENT.md#production-launch-gates). The existing Netlify/Neon demonstration does not resolve Russian production data-location requirements.
 
+Provider billing copies only safe order numbers, store/item quantities, prices and rates, never guest names/comments or private tokens. Receipt deletion also deletes its detailed billing record and lookup mapping; non-personal financial entries, product aggregates, statements and balances remain. Account access is restricted to the provider and business owner. Approve financial retention and the provider's contractual access before enabling real billing; statutory accounting records remain outside this application. See [billing setup](OPERATIONS.md#provider-billing).
+
 ## Terms used in the app
 
 - **Operator:** the company or individual entrepreneur operating the shop and deciding why/how personal data is processed. A shop brand is not its legal identity.

@@ -14,7 +14,8 @@ import { StorePicker } from '@/features/locations/StorePicker';
 import { CustomerScope } from '@/app/CustomerScope';
 import { PickupStoresProvider } from '@/features/locations/PickupStoresProvider';
 import { StaffAuth } from '@/features/auth/StaffAuth';
-import { StaffGate, OwnerGate } from '@/features/auth/guards';
+import { StaffGate, OwnerGate, ProviderGate } from '@/features/auth/guards';
+import { BillingPage } from '@/features/billing/BillingPage';
 import { StaffHome, StaffStorePicker, StoreWorkspace } from '@/app/StaffWorkspace';
 import { PasswordForm } from '@/features/auth/PasswordForm';
 import { Owner } from '@/features/owner/Owner';
@@ -65,6 +66,12 @@ const router = createBrowserRouter(
           <Route path="/kitchen" element={<StaffHome />} />
           <Route path="/staff/choose" element={<StaffStorePicker />} />
           <Route path="/staff/account" element={<PasswordForm />} />
+          <Route element={<ProviderGate />}>
+            <Route path="/provider" element={<BillingPage />} />
+            <Route path="/provider/rates" element={<BillingPage section="rates" />} />
+            <Route path="/provider/orders" element={<BillingPage section="orders" />} />
+            <Route path="/provider/settlements" element={<BillingPage section="settlements" />} />
+          </Route>
           <Route path="/staff/stores/:storeId" element={<StoreWorkspace />} />
           <Route path="/staff/stores/:storeId/reports" element={<StoreWorkspace reports />} />
           <Route element={<OwnerGate />}>
@@ -76,6 +83,7 @@ const router = createBrowserRouter(
               <Route path="/owner/privacy" element={<OwnerPrivacy />} />
               <Route path="/owner/support" element={<OwnerSupport />} />
               <Route path="/owner/menu" element={<OwnerMenu />} />
+              <Route path="/owner/billing" element={<BillingPage owner />} />
             </Route>
           </Route>
         </Route>

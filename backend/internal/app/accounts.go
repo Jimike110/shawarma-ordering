@@ -49,6 +49,9 @@ func shopContext(ctx context.Context, id int64) context.Context {
 func actor(ctx context.Context) Account { u, _ := ctx.Value(accountKey{}).(Account); return u }
 
 func (u Account) Role(id int64) string {
+	if u.AccountType == "provider" {
+		return ""
+	}
 	if u.AccountType == "kitchen" {
 		if u.KitchenStoreID == id {
 			return "worker"

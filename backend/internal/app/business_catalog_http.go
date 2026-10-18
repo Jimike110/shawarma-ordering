@@ -64,6 +64,12 @@ func (a *API) businessProduct(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := p.ID
+	if r.Method != "DELETE" && id > 0 {
+		if e = checkBillingPrice(r.Context(), tx, "product", id, p.Price); e != nil {
+			fail(w, e)
+			return
+		}
+	}
 	if r.Method == "DELETE" {
 		var result sql.Result
 		result, e = tx.ExecContext(r.Context(), "DELETE FROM menu_products WHERE id=$1", id)
@@ -142,6 +148,12 @@ func (a *API) businessTopping(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := t.ID
+	if r.Method != "DELETE" && id > 0 {
+		if e = checkBillingPrice(r.Context(), tx, "topping", id, t.StandalonePrice); e != nil {
+			fail(w, e)
+			return
+		}
+	}
 	if r.Method == "DELETE" {
 		e = deleteCatalogTopping(r.Context(), tx, id)
 	} else {

@@ -85,7 +85,11 @@ export function PasswordForm({ required = false }: { required?: boolean }) {
         <button className="button" disabled={busy}>
           Сохранить пароль
         </button>
-        {!required && <Link to="/kitchen">Вернуться к работе</Link>}
+        {!required && (
+          <Link to={user?.account_type === 'provider' ? '/provider' : '/kitchen'}>
+            Вернуться к работе
+          </Link>
+        )}
         <button
           type="button"
           className="text-link"

@@ -25,3 +25,8 @@ export function OwnerGate() {
   const { user } = useAuth();
   return user?.owner ? <Outlet /> : <Navigate to="/kitchen" replace />;
 }
+
+export function ProviderGate() {
+  const { user } = useAuth();
+  return user?.account_type === 'provider' ? <Outlet /> : <Navigate to="/kitchen" replace />;
+}

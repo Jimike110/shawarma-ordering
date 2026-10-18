@@ -104,6 +104,28 @@ Login limits apply to both client identity and username. Unknown, disabled and i
 
 Personal passwords allow 15–128 characters and use Argon2id. Imported bcrypt hashes remain verifiable until replaced. Password/access changes revoke existing sessions. Personal password change issues a replacement current session.
 
+## Provider billing
+
+`account_type: "provider"` is CLI-provisioned, has no owner flag/store memberships, and can use authentication/account endpoints plus `/api/provider/*`. Owner account-management endpoints reject provider targets.
+
+Both `/api/provider` and owner-only `/api/owner/billing` expose GET `/summary`, `/rates`, `/orders`, `/settlements`, `/activation` and `/statement.csv?id=ID`. Safe financial responses omit guest personal fields and private lookup credentials. Filters: `store_id`, `from`, `to` (Moscow dates, at most one year), and `before` for order/entry/rate-history cursors. Defaults are the current week, or the last thirty days for settlements. Statements, transfers and the overall balance remain business-wide.
+
+POST actions require a 32–80 character ASCII alphanumeric/hyphen `key` and recent password confirmation. Identical actor/key/payload retries return the saved result; conflicting payloads return 409. Financial `amount` values are integer **kopecks**; `rate` values are integer rubles.
+
+| POST suffix | Fields beyond `key` | Access |
+| --- | --- | --- |
+| `/acknowledge` | Preview `hash`, `confirm: true` | Owner |
+| `/activation` | Acknowledged preview `hash`, `confirm: true` | Provider |
+| `/rates` | `kind: product/topping`, `id`, `rate`, expected `version`, `confirm: true` | Provider |
+| `/statements` | `week`: Monday of a completed week | Provider |
+| `/adjustments` | `action: request`, structured `reason`; either `billing_order_id`, zero-based `line`, positive `quantity`, or `store_id`, signed `amount`, optional `statement_id` | Owner/provider |
+| `/adjustments` | `action: approve/reject`, `id`, `confirm: true` | Provider |
+| `/payments` | `action: report`, positive `amount`, `paid_on`, optional `reference` | Owner/provider |
+| `/payments` | `action: receive`, same transfer fields, `confirm: true` | Provider |
+| `/payments` | `action: confirm/reject/reverse`, `id`, `confirm: true` | Provider |
+
+Adjustment reasons are `refund`, `mistake`, `test`, `other`. PostgreSQL triggers snapshot rates at checkout and create one accrual at completion in the same business transaction. Remuneration never enters guest payloads or public product/tracking responses. Receipt deletion removes billing detail/mappings while preserving non-personal balances. Setup and operational limitations: [provider billing](OPERATIONS.md#provider-billing).
+
 ## Store-scoped staff routes
 
 Prefix: `/api/staff/stores/{storeId}`.
