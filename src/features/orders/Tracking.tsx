@@ -7,7 +7,6 @@ import { saveOrder } from '@/features/orders/orderHistory';
 import { usePolling } from '@/shared/hooks/usePolling';
 import { Loading, Notice } from '@/shared/ui/Feedback';
 import { ShopInfo } from '@/features/locations/ShopInfo';
-import { useMenu } from '@/features/catalog/MenuProvider';
 import { clock, rub, statusLabels } from '@/shared/lib/format';
 import { type Order, type Status } from '@/shared/api/types';
 
@@ -17,7 +16,6 @@ const isComplete = (order: Order) =>
   order.status === 'completed' || order.status === 'cancelled';
 
 export function Tracking({ telegramHandle }: { telegramHandle?: string } = {}) {
-  const { data: menu } = useMenu();
   const location = useLocation();
   const telegram = telegramHandle !== undefined;
   const token = telegramHandle ?? location.hash.slice(1);
@@ -290,7 +288,12 @@ export function Tracking({ telegramHandle }: { telegramHandle?: string } = {}) {
           <span>Оплата при получении</span>
           <strong>{rub(order.total)}</strong>
         </div>
-        {(order.shop || menu) && <ShopInfo settings={order.shop ?? menu!.settings} />}
+        {order.shop && (
+          <section aria-label="Точка получения заказа">
+            <h2>Где забрать заказ</h2>
+            <ShopInfo settings={order.shop} />
+          </section>
+        )}
         <div className="tracking-links">
           <Link to="/orders" className="text-link">
             Все мои заказы

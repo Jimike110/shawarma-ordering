@@ -196,7 +196,25 @@ func (s *Store) Track(ctx context.Context, token string) (Order, error) {
 			return o, problem(410, "Срок хранения квитанции истёк. Индивидуальные данные заказа удалены.")
 		}
 	}
-	return o, e
+	if e != nil {
+		return o, e
+	}
+	return s.currentOrderPhone(ctx, o)
+}
+
+// Contact details stay current, but the stored pickup/receipt snapshot is immutable.
+// Look up only the store bound to the order, including unpublished/archived stores.
+func (s *Store) currentOrderPhone(ctx context.Context, o Order) (Order, error) {
+	var phone string
+	e := s.DB.QueryRowContext(ctx, "SELECT phone FROM settings WHERE id=$1", o.StoreID).Scan(&phone)
+	if e != nil && !errors.Is(e, sql.ErrNoRows) {
+		return o, e
+	}
+	if o.Shop == nil {
+		o.Shop = &Settings{OpeningHours: []OpeningHours{}}
+	}
+	o.Shop.Phone = phone
+	return o, nil
 }
 
 func (s *Store) Orders(ctx context.Context) ([]Order, error) {

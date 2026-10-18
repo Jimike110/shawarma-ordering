@@ -151,6 +151,11 @@ func (a *API) telegramOrder(w http.ResponseWriter, r *http.Request) {
 		fail(w, e)
 		return
 	}
+	o, e = a.Store.currentOrderPhone(ctx, o)
+	if e != nil {
+		fail(w, e)
+		return
+	}
 	o.ID = 0
 	o.Name = ""
 	o.Note = ""
