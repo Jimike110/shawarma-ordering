@@ -147,7 +147,7 @@ export function Shop() {
               </a>
               <span>
                 <Clock3 size={16} />
-                {menu.estimated_minutes ?? menu.settings.prep_minutes} мин · приготовление
+                {menu.settings.prep_minutes} мин · приготовление
               </span>
               <span className={'intake-pill ' + (!accepting ? 'paused' : '')}>
                 <i className="status-dot" />

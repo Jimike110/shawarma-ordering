@@ -62,7 +62,7 @@ export function SettingsForm({
         </label>
         <p className="muted">Существующие заказы остаются в очереди.</p>
         <label>
-          Базовое время приготовления, мин
+          Время приготовления, мин
           <input
             type="number"
             min={1}
@@ -74,7 +74,7 @@ export function SettingsForm({
         </label>
         <TimePresets
           value={value.prep_minutes}
-          label="Базовое время приготовления"
+          label="Время приготовления"
           disabled={busy}
           onChange={(minutes) => change({ ...value, prep_minutes: minutes })}
         />

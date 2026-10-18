@@ -144,15 +144,7 @@ func (s *Store) CreateOrder(ctx context.Context, c Checkout, token string) (Orde
 		total += unitPrice * line.Quantity
 		items = append(items, OrderItem{ProductID: p.ID, Name: p.Name, Price: unitPrice, Quantity: line.Quantity, Options: options, Portion: p.Weight})
 	}
-	var queued int
-	if e = tx.QueryRowContext(ctx, "SELECT count(*) FROM orders WHERE store_id=$1 AND status IN ('new','preparing')", shopID(ctx)).Scan(&queued); e != nil {
-		return Order{}, e
-	}
-	minutes := st.PrepMinutes + queued*3
-	if minutes > 120 {
-		minutes = 120
-	}
-	eta := time.Now().UTC().Add(time.Duration(minutes) * time.Minute)
+	eta := time.Now().UTC().Add(time.Duration(st.PrepMinutes) * time.Minute)
 	raw, _ := json.Marshal(items)
 	o, e := scanOrder(tx.QueryRowContext(ctx, "INSERT INTO orders(token_hash,request_key,request_hash,customer_name,note,total,items,estimated_ready_at,store_id,store_slug,shop,initial_ready_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$8) RETURNING "+orderCols, Hash(token), c.RequestKey, requestHash, c.Name, c.Note, total, raw, eta, c.StoreID, slug, mustJSON(st)))
 	if e != nil {
@@ -291,10 +283,4 @@ func (s *Store) UpdateOrder(ctx context.Context, id int64, u OrderUpdate) (Order
 		return o, e
 	}
 	return o, tx.Commit()
-}
-
-func (s *Store) EstimatedMinutes(ctx context.Context, base int) (int, error) {
-	var queued int
-	e := s.DB.QueryRowContext(ctx, "SELECT count(*) FROM orders WHERE store_id=$1 AND status IN ('new','preparing')", shopID(ctx)).Scan(&queued)
-	return min(120, base+queued*3), e
 }

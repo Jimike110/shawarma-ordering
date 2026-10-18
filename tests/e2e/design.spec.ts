@@ -148,10 +148,10 @@ test('mobile kitchen shortcuts persist ETA, availability, and weekly settings', 
     await page.getByRole('button', { name: 'Закрыть', exact: true }).click();
     await page.getByLabel('Раздел кухни', { exact: true }).selectOption('settings');
     await page
-      .getByRole('group', { name: 'Базовое время приготовления', exact: true })
+      .getByRole('group', { name: 'Время приготовления', exact: true })
       .getByRole('button', { name: '5 мин', exact: true })
       .click();
-    await expect(page.getByLabel('Базовое время приготовления, мин')).toHaveValue('5');
+    await expect(page.getByLabel('Время приготовления, мин')).toHaveValue('5');
     // Presets update the draft, never silently persist the whole settings form.
     expect((await (await request.get('/api/menu')).json()).settings.prep_minutes).toBe(
       originalSettings.prep_minutes,

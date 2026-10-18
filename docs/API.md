@@ -39,7 +39,7 @@ For recent-password confirmation, POST `{"password":"…"}` to `/api/auth/reauth
 | GET | `/api/privacy` | Current published policy and consent |
 | GET | `/api/privacy/versions/{id}` | An immutable published version |
 
-A menu response includes `products`, `settings`, `store`, `accepting_orders`, `intake_message`, `estimated_minutes` and `privacy_ready`. Use server intake/estimate fields rather than recomputing them from browser time.
+A menu response includes `products`, `settings`, `store`, `accepting_orders`, `intake_message`, `estimated_minutes` and `privacy_ready`. Cooking time is the store's configured `settings.prep_minutes`; `estimated_minutes` mirrors it for compatibility, with no queue-based adjustments. New orders use this duration for their initial promised ready time. Existing order deadlines and explicit staff ETA changes are preserved. Use server intake fields rather than recomputing them from browser time.
 
 Store responses may contain multiple `intake_blockers`: `archived`, `unpublished`, `privacy_unpublished`, `owner_stopped`, `paused`, `outside_hours`. Do not assume lifting one clears all others.
 

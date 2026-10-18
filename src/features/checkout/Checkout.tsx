@@ -218,7 +218,7 @@ export function Checkout() {
             <div className="checkout-estimate">
               <Clock3 size={18} />
               <span>
-                Примерно {menu.estimated_minutes ?? menu.settings.prep_minutes} мин после заказа
+                Примерно {menu.settings.prep_minutes} мин после заказа
                 <small>Точное время — на странице готовности</small>
               </span>
             </div>

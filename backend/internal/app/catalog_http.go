@@ -17,11 +17,6 @@ func (a *API) menu(w http.ResponseWriter, r *http.Request) {
 		fail(w, e)
 		return
 	}
-	minutes, e := a.Store.EstimatedMinutes(r.Context(), s.PrepMinutes)
-	if e != nil {
-		fail(w, e)
-		return
-	}
 	shop, e := a.Store.Shop(r.Context(), shopID(r.Context()))
 	if e != nil {
 		fail(w, e)
@@ -40,7 +35,7 @@ func (a *API) menu(w http.ResponseWriter, r *http.Request) {
 	if actor(r.Context()).ID == 0 {
 		shop.StopReason = ""
 	}
-	reply(w, 200, map[string]any{"products": p, "settings": s, "accepting_orders": open, "intake_message": message, "estimated_minutes": minutes, "store": shop, "privacy_ready": ready})
+	reply(w, 200, map[string]any{"products": p, "settings": s, "accepting_orders": open, "intake_message": message, "estimated_minutes": s.PrepMinutes, "store": shop, "privacy_ready": ready})
 }
 
 func (a *API) saveProduct(w http.ResponseWriter, r *http.Request) {
