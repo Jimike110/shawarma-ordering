@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
-	"sort"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -199,6 +198,25 @@ func saveToppingTx(ctx context.Context, tx *sql.Tx, t Topping, sid int64) (Toppi
 	if e != nil {
 		return t, e
 	}
+	previous := map[int64]string{}
+	links, e := tx.QueryContext(ctx, "SELECT product_id,option_id FROM product_toppings WHERE topping_id=$1 AND store_id=$2", t.ID, sid)
+	if e != nil {
+		return t, e
+	}
+	for links.Next() {
+		var pid int64
+		var oid string
+		if e = links.Scan(&pid, &oid); e != nil {
+			links.Close()
+			return t, e
+		}
+		previous[pid] = oid
+	}
+	e = links.Err()
+	links.Close()
+	if e != nil {
+		return t, e
+	}
 	if _, e = tx.ExecContext(ctx, "DELETE FROM product_toppings WHERE topping_id=$1 AND store_id=$2", t.ID, sid); e != nil {
 		return t, e
 	}
@@ -210,49 +228,16 @@ func saveToppingTx(ctx context.Context, tx *sql.Tx, t Topping, sid int64) (Toppi
 		if !valid {
 			return t, problem(400, "Блюдо не принадлежит этой точке или само является добавкой.")
 		}
-		if _, e = tx.ExecContext(ctx, "INSERT INTO product_toppings(store_id,product_id,topping_id,option_id) VALUES($1,$2,$3,$4)", sid, pid, t.ID, fmt.Sprint("t", t.ID)); e != nil {
+		oid := previous[pid]
+		if oid == "" {
+			oid = fmt.Sprint("t", t.ID)
+		}
+		if _, e = tx.ExecContext(ctx, "INSERT INTO product_toppings(store_id,product_id,topping_id,option_id) VALUES($1,$2,$3,$4)", sid, pid, t.ID, oid); e != nil {
 			return t, e
 		}
 	}
 	e = syncTopping(ctx, tx, t, sid)
 	return t, e
-}
-func (a *API) saveTopping(w http.ResponseWriter, r *http.Request) {
-	var t Topping
-	if !decode(w, r, &t) {
-		return
-	}
-	if r.Method == "PUT" {
-		id, e := strconv.ParseInt(r.PathValue("id"), 10, 64)
-		if e != nil || id < 1 {
-			fail(w, ErrMissing)
-			return
-		}
-		t.ID = id
-	} else {
-		t.ID = 0
-	}
-	tx, e := a.Store.DB.BeginTx(r.Context(), nil)
-	if e != nil {
-		fail(w, e)
-		return
-	}
-	defer tx.Rollback()
-	sid := shopID(r.Context())
-	if _, e = tx.ExecContext(r.Context(), "SELECT id FROM stores WHERE id=$1 FOR UPDATE", sid); e == nil {
-		t, e = saveToppingTx(r.Context(), tx, t, sid)
-	}
-	if e == nil {
-		e = auditDetails(r.Context(), tx, "topping.save", fmt.Sprint(t.ID), mustJSON(t))
-	}
-	if e == nil {
-		e = tx.Commit()
-	}
-	if e != nil {
-		fail(w, e)
-		return
-	}
-	reply(w, 200, t)
 }
 func removeTopping(ctx context.Context, tx *sql.Tx, id, sid int64) error {
 	if _, e := tx.ExecContext(ctx, "DELETE FROM product_toppings WHERE topping_id=$1 AND store_id=$2", id, sid); e != nil {
@@ -314,84 +299,4 @@ func (a *API) toppingAvailability(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	reply(w, 200, in)
-}
-
-func copyToppings(ctx context.Context, tx *sql.Tx, source, destination int64, original []Product, mapping map[int64]int64, copied []Product) ([]Product, error) {
-	needed := map[int64]bool{}
-	for _, p := range original {
-		if p.ToppingID != 0 {
-			needed[p.ToppingID] = true
-		}
-		for _, o := range p.Options {
-			if o.ToppingID != 0 {
-				needed[o.ToppingID] = true
-			}
-		}
-	}
-	ids := []int64{}
-	for id := range needed {
-		ids = append(ids, id)
-	}
-	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
-	for _, id := range ids {
-		t, e := scanTopping(tx.QueryRowContext(ctx, "SELECT "+toppingCols+" FROM toppings WHERE id=$1 AND store_id=$2", id, source))
-		if e != nil {
-			return nil, e
-		}
-		oldTopping := t.ID
-		destinationProduct, ok := mapping[t.StandaloneProductID]
-		if !ok {
-			e = tx.QueryRowContext(ctx, "INSERT INTO products(store_id,name,description,price,image,weight,category,available,ingredients,allergens,options) VALUES($1,$2,$3,$4,$5,$6,'Добавки и соусы',false,$7,$8,'[]') RETURNING id", destination, t.Name, t.Description, t.StandalonePrice, t.Image, t.StandalonePortion, t.Ingredients, t.Allergens).Scan(&destinationProduct)
-			if e != nil {
-				return nil, e
-			}
-			mapping[t.StandaloneProductID] = destinationProduct
-			copied = append(copied, Product{ID: destinationProduct})
-		}
-		t.Available = false
-		t.StandaloneProductID = destinationProduct
-		e = tx.QueryRowContext(ctx, "INSERT INTO toppings(store_id,name,description,image,ingredients,allergens,available,extra_price,extra_portion,standalone_price,standalone_portion,standalone_product_id) VALUES($1,$2,$3,$4,$5,$6,false,$7,$8,$9,$10,$11) RETURNING id", destination, t.Name, t.Description, t.Image, t.Ingredients, t.Allergens, t.ExtraPrice, t.ExtraPortion, t.StandalonePrice, t.StandalonePortion, t.StandaloneProductID).Scan(&t.ID)
-		if e != nil {
-			return nil, e
-		}
-		if _, e = tx.ExecContext(ctx, "UPDATE products SET topping_id=$1 WHERE id=$2 AND store_id=$3", t.ID, destinationProduct, destination); e != nil {
-			return nil, e
-		}
-		rows, e := tx.QueryContext(ctx, "SELECT product_id FROM product_toppings WHERE topping_id=$1 AND store_id=$2", oldTopping, source)
-		if e != nil {
-			return nil, e
-		}
-		targets := []int64{}
-		for rows.Next() {
-			var pid int64
-			if e = rows.Scan(&pid); e != nil {
-				rows.Close()
-				return nil, e
-			}
-			if next, found := mapping[pid]; found {
-				targets = append(targets, next)
-			}
-		}
-		e = rows.Err()
-		rows.Close()
-		if e != nil {
-			return nil, e
-		}
-		for _, pid := range targets {
-			if _, e = tx.ExecContext(ctx, "INSERT INTO product_toppings(store_id,product_id,topping_id,option_id) VALUES($1,$2,$3,$4)", destination, pid, t.ID, fmt.Sprint("t", t.ID)); e != nil {
-				return nil, e
-			}
-		}
-		if e = syncTopping(ctx, tx, t, destination); e != nil {
-			return nil, e
-		}
-	}
-	for i, p := range copied {
-		next, e := scanProduct(tx.QueryRowContext(ctx, "SELECT "+productCols+" FROM products WHERE id=$1 AND store_id=$2", p.ID, destination))
-		if e != nil {
-			return nil, e
-		}
-		copied[i] = next
-	}
-	return copied, nil
 }

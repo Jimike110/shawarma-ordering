@@ -187,7 +187,8 @@ func TestPostgresAPIWorkflow(t *testing.T) {
 	p := products[0]
 	p.Price = 310
 	p.Available = false
-	mustStatus(t, call(t, a, "PUT", "/api/kitchen/products/1", p, cookie, origin), 200)
+	mustStatus(t, call(t, a, "PUT", "/api/owner/menu/products/1", p, cookie, origin), 200)
+	mustStatus(t, call(t, a, "PATCH", "/api/staff/stores/1/products/1/availability", map[string]bool{"available": p.Available}, cookie, origin), 200)
 	t.Run("availability checked and history retained", func(t *testing.T) {
 		unavailable := checkout()
 		unavailable.RequestKey = "33333333-3333-4333-8333-333333333333"
@@ -201,7 +202,8 @@ func TestPostgresAPIWorkflow(t *testing.T) {
 		}
 	})
 	p.Available = true
-	mustStatus(t, call(t, a, "PUT", "/api/kitchen/products/1", p, cookie, origin), 200)
+	mustStatus(t, call(t, a, "PUT", "/api/owner/menu/products/1", p, cookie, origin), 200)
+	mustStatus(t, call(t, a, "PATCH", "/api/staff/stores/1/products/1/availability", map[string]bool{"available": p.Available}, cookie, origin), 200)
 	t.Run("pause enforced on server", func(t *testing.T) {
 		st := Settings{Paused: true, PrepMinutes: 15, PauseMessage: "Перерыв"}
 		mustStatus(t, call(t, a, "PUT", "/api/kitchen/settings", st, cookie, origin), 200)
@@ -232,9 +234,9 @@ func TestPostgresAPIWorkflow(t *testing.T) {
 	t.Run("new product and invalid product", func(t *testing.T) {
 		p.ID = 0
 		p.Name = "Новинка"
-		mustStatus(t, call(t, a, "POST", "/api/kitchen/products", p, cookie, origin), 200)
+		mustStatus(t, call(t, a, "POST", "/api/owner/menu/products", p, cookie, origin), 200)
 		p.Price = -1
-		mustStatus(t, call(t, a, "POST", "/api/kitchen/products", p, cookie, origin), 400)
+		mustStatus(t, call(t, a, "POST", "/api/owner/menu/products", p, cookie, origin), 400)
 	})
 	t.Run("session expiry and logout", func(t *testing.T) {
 		_, e := store.DB.Exec("UPDATE sessions SET expires_at=now()-interval '1 minute' WHERE token_hash=$1", Hash(cookie.Value))

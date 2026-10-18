@@ -38,44 +38,6 @@ func (a *API) menu(w http.ResponseWriter, r *http.Request) {
 	reply(w, 200, map[string]any{"products": p, "settings": s, "accepting_orders": open, "intake_message": message, "estimated_minutes": s.PrepMinutes, "store": shop, "privacy_ready": ready})
 }
 
-func (a *API) saveProduct(w http.ResponseWriter, r *http.Request) {
-	var p Product
-	if !decode(w, r, &p) {
-		return
-	}
-	if r.Method == "PUT" {
-		id, ok := parseID(w, r)
-		if !ok {
-			return
-		}
-		p.ID = id
-	} else {
-		p.ID = 0
-	}
-	if e := p.Validate(); e != nil {
-		fail(w, e)
-		return
-	}
-	p, e := a.Store.SaveProduct(r.Context(), p)
-	if e != nil {
-		fail(w, e)
-		return
-	}
-	reply(w, 200, p)
-}
-
-func (a *API) deleteProduct(w http.ResponseWriter, r *http.Request) {
-	id, ok := parseID(w, r)
-	if !ok {
-		return
-	}
-	if e := a.Store.DeleteProduct(r.Context(), id); e != nil {
-		fail(w, e)
-		return
-	}
-	reply(w, 200, map[string]bool{"ok": true})
-}
-
 func (a *API) saveSettings(w http.ResponseWriter, r *http.Request) {
 	var s Settings
 	if !decode(w, r, &s) {

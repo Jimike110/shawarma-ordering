@@ -32,7 +32,7 @@ For locked-screen operation use the [private Android app](../android-kitchen/REA
 
 ### Shared kitchens and devices
 
-Owners manage **Сотрудники → Кухни и устройства**: create one shared login per store, approve pairing codes, rotate its password, end all store sessions or revoke one device. Passwords appear once. Shared kitchens can fulfil orders, set ETA/availability and operational pauses, but cannot manage content/prices, hours, people, reports, owner stops or their own credentials. Personal owner/manager permissions are unchanged.
+Owners manage **Сотрудники → Кухни и устройства**: create one shared login per store, approve pairing codes, rotate its password, end all store sessions or revoke one device. Passwords appear once. Shared kitchens can fulfil orders, set ETA/availability and operational pauses, but cannot manage content/prices, hours, people, reports, owner stops or their own credentials. Owners retain business administration; managers retain assigned-store settings and reports, but shared menu content is now owner-only.
 
 Remembered kitchen login has a **30-day absolute deadline**; renewable short sessions do not extend it. Rotation/disabling ends that store account's browser and native access. Revoking a lost device affects that device across this business. To move a tablet, log out/switch point and enter the destination credentials; other devices remain signed in. Audit entries identify the shared account and device, never an individual employee.
 
@@ -46,7 +46,7 @@ At 1100+ CSS pixels the board has independently scrolling **Новые / Гот�
 
 ### Toppings
 
-Owners/managers use **Меню → Добавки и соусы** to set composition, image, dish price/portion, standalone price/portion and explicit dish assignments. Standalone offers appear as ordinary products in that category. One availability switch controls both uses; workers can change only availability. Each selected topping is one portion per dish, multiplied by dish quantity. Existing unlinked options remain supported. Deleting the standalone offer removes its current assignments, while historical receipts retain purchased snapshots. Menu copying creates independent unavailable destination products/toppings, not synchronized menus.
+Owners use **Общее меню → Добавки и соусы** for business-wide composition, photos, prices, portions and dish assignments. Store kitchens and managers use **Стоп-лист** for local product/topping availability, with separate switches for legacy per-dish extras. One local canonical topping switch controls both extra and standalone sale. Each selected topping is one portion per dish, multiplied by dish quantity. New products and toppings start unavailable in all locations. Deletion in the owner menu affects every location; historical receipts retain snapshots. Menu copying is retired. See the [current importer and migration instructions](MENU_SOURCE.md#current-business-wide-catalogue).
 
 ## Handle orders
 
@@ -82,7 +82,7 @@ Removing one blocker does not remove the others. Workers can lift an operational
 
 ## Products and store settings
 
-Managers/owners edit the store's menu and settings. Workers use the narrower stock and operations controls.
+Only owners edit the business-wide menu at /owner/menu. Managers/owners edit store settings. All assigned kitchen staff use local stock and operations controls.
 
 - Availability switches change whether a product can be ordered. Wait for success before assuming stock changed.
 - Product options have stable IDs, labels and integer-ruble prices; zero can represent a free change.
@@ -110,7 +110,7 @@ The shared **Точка** (Store) selector defaults to all stores and is preserv
 
 Create a store as an unpublished draft. Configure its address, settings, products and staff before publication.
 
-Menu copying adds new products to the destination, initially unavailable. It does not replace the destination menu or keep the two menus synchronized. Retain the same copy request key if retrying.
+The menu is shared across the business. Owners edit it through **Общее меню**; each kitchen sets local availability in **Стоп-лист**. Existing conflicting versions need explicit owner review before unifying them.
 
 Archival preserves history/analytics and prevents new ordering. The server refuses archival while active orders remain.
 

@@ -21,4 +21,9 @@ func Open(ctx context.Context, dsn string) (*Store, error) {
 	}
 	return &Store{DB: db, PrivacyKey: os.Getenv("SESSION_SECRET"), JournalPath: os.Getenv("PRIVACY_JOURNAL_PATH")}, nil
 }
-func (s *Store) Migrate(ctx context.Context) error { return database.Migrate(ctx, s.DB) }
+func (s *Store) Migrate(ctx context.Context) error {
+	if e := database.Migrate(ctx, s.DB); e != nil {
+		return e
+	}
+	return s.initializeBusinessCatalog(ctx)
+}

@@ -73,7 +73,7 @@ Sign in at `/kitchen`; an owner is directed to the owner workspace. Passwords ar
 
 ### 4. Configure the business
 
-1. Open **Точки** (Stores), choose the original store and review its name, address, menu, prices and opening hours.
+1. Open **Точки** (Stores), choose the original store and review its name, address and opening hours. Use **Общее меню** for shared products and prices, then enable local availability in the kitchen **Стоп-лист**.
 2. Open **Персональные данные** (Personal data) from the account menu or sidebar. Follow [privacy setup](docs/PRIVACY_OPERATIONS.md#configure-and-publish-documents). Publishing requires the actual operator's approved details and recent owner password confirmation.
 3. Create individual staff accounts and assign each a role at the relevant stores.
 4. For the supplied Я@Ша catalogue, follow the [explicit import procedure](docs/MENU_SOURCE.md). Do not assume that copying images also populates the database.
@@ -97,7 +97,7 @@ The normal PostgreSQL volume survives `down`. Run the start command again to res
 | Customer help | FAQ widget; optional private support conversations; owner-only inbox with replies; shared website/Telegram help screen |
 | Kitchen | Active queue; status changes; ETA presets; cancellation with a reason; availability controls; operational pause; new-order sound |
 | Store management | Products, prices, options, composition fields, shop information and opening hours; permanent product deletion with confirmation |
-| Owner workspace | Overview, Stores, Staff and Analytics; draft/published/archived stores; owner stops; independent menu copying |
+| Owner workspace | Overview, Stores, Staff and Analytics; shared owner-managed menu; local kitchen stop lists; store lifecycle and owner stops |
 | Access | Individual accounts, owner/manager/worker permissions, store assignments, temporary passwords and session revocation |
 | Reporting | Store and combined statistics, completed-order value, trends, product totals, order history and activity |
 | Privacy controls | Versioned policy/consent, optional-field consent, verified rights requests, explicit retention activation and deletion-journal recovery |
@@ -120,7 +120,7 @@ Not implemented: delivery, online payments, customer accounts, loyalty, financia
 
 The supplied reference shop is **Я@Ша**, at **Белорусская ул., 4, Санкт-Петербург**. The initial configuration file still uses **Я люблю шаверму** and **09:00–22:00**. Treat it as historical setup material: the store's saved settings determine current name, hours and availability.
 
-The bundled **2026-10-18 Yandex Eats snapshot has 21 dishes**, local photos, explicit modifier-selection rules and nutrition where supplied. Its repeatable importer is separate from application schema migrations. The earlier 19-item Maps snapshot remains for legacy matching. Confirm pickup prices and availability with the shop; do not invent ingredients, allergens or contact details. See [menu provenance and import instructions](docs/MENU_SOURCE.md).
+The approved live catalogue is **20 dishes and three drink entries from the owner's printed menu**, in `config/menu-pickup.json`. Use `catalog-import -mode poster` to reconcile existing menus. The 21-item Yandex Eats snapshot supplies matching photos/compositions and remains reference material; the earlier 19-item Maps snapshot is retained for legacy matching. Do not invent ingredients, allergens or contact details. See [menu provenance and import instructions](docs/MENU_SOURCE.md).
 
 ## Documentation scope
 

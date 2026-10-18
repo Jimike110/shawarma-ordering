@@ -6,11 +6,14 @@ const password = process.env.E2E_KITCHEN_PASSWORD;
 const origin = new URL(process.env.E2E_BASE_URL ?? 'http://localhost:5173').origin;
 test.skip(!password, 'Use the isolated test stack with E2E_KITCHEN_PASSWORD.');
 async function write(request: APIRequestContext, path: string, data: unknown, method = 'PUT') {
-  const response = await request.fetch('/api/kitchen/' + path, {
-    method,
-    headers: { Origin: origin },
-    data,
-  });
+  const response = await request.fetch(
+    (path.startsWith('products/') ? '/api/owner/menu/' : '/api/kitchen/') + path,
+    {
+      method,
+      headers: { Origin: origin },
+      data,
+    },
+  );
   expect(response.ok(), await response.text()).toBe(true);
 }
 async function login(request: APIRequestContext) {
@@ -137,8 +140,9 @@ test('mobile kitchen shortcuts persist ETA, availability, and weekly settings', 
     await availability.click();
     await expect(availability).toHaveAttribute('aria-checked', 'true');
     await fits(page);
+    await page.goto('/owner/menu');
     await page
-      .locator('.staff-product')
+      .locator('.owner-catalog-row')
       .filter({ hasText: original.name })
       .getByRole('button', { name: 'Изменить' })
       .click();
@@ -146,6 +150,7 @@ test('mobile kitchen shortcuts persist ETA, availability, and weekly settings', 
     await fits(page);
     await page.screenshot({ path: 'artifacts/admin-product-320.png', fullPage: true });
     await page.getByRole('button', { name: 'Закрыть', exact: true }).click();
+    await page.goto('/staff/stores/1');
     await page.getByLabel('Раздел кухни', { exact: true }).selectOption('settings');
     await page
       .getByRole('group', { name: 'Время приготовления', exact: true })

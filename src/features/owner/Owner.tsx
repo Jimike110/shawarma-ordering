@@ -12,13 +12,7 @@ import { AnalyticsPanel } from '@/features/analytics/AnalyticsPanel';
 import { ActivityPanel } from '@/features/analytics/ActivityPanel';
 import { HistoryPanel } from '@/features/analytics/HistoryPanel';
 import { TodaySummary } from '@/features/analytics/TodaySummary';
-import {
-  CopyMenu,
-  NewStore,
-  StoreLifecycle,
-  UserForm,
-  type Action,
-} from '@/features/owner/OwnerForms';
+import { NewStore, StoreLifecycle, UserForm, type Action } from '@/features/owner/OwnerForms';
 import { Modal } from '@/features/owner/Modal';
 import { KitchenAccessPanel } from '@/features/devices/KitchenAccess';
 import { StoreRow, Attention, SearchField, Empty, Subnav } from '@/features/owner/OwnerViews';
@@ -52,10 +46,9 @@ export function Owner({
     [secretError, setSecretError] = useState('');
   const [creating, setCreating] = useState(false),
     [editing, setEditing] = useState<StaffAccount | 'new' | null>(null);
-  const [copy, setCopy] = useState<Store | null>(null),
-    [lifecycle, setLifecycle] = useState<{ store: Store; kind: 'stop' | 'archive' } | null>(
-      null,
-    );
+  const [lifecycle, setLifecycle] = useState<{ store: Store; kind: 'stop' | 'archive' } | null>(
+    null,
+  );
   const [accountAction, setAccountAction] = useState<{
     user: StaffAccount;
     kind: 'disable' | 'reset';
@@ -137,9 +130,7 @@ export function Owner({
       (filter !== 'closed' || !s.accepting_orders) &&
       (filter !== 'draft' || !s.published) &&
       (!term ||
-        (s.settings.shop_name + ' ' + s.settings.address)
-          .toLocaleLowerCase('ru')
-          .includes(term)),
+        (s.settings.shop_name + ' ' + s.settings.address).toLocaleLowerCase('ru').includes(term)),
   );
   const staffRows = (users.data ?? []).filter(
     (u) =>
@@ -165,7 +156,7 @@ export function Owner({
           <Link to={'/s/' + s.slug} target="_blank" rel="noreferrer">
             Страница для гостей ↗
           </Link>
-          <Link to={'/staff/stores/' + s.id}>Меню и настройки</Link>
+          <Link to={'/staff/stores/' + s.id}>Стоп-лист и настройки</Link>
           <button
             disabled={busy}
             onClick={() => {
@@ -184,9 +175,6 @@ export function Owner({
             }}
           >
             {s.published ? 'Скрыть из списка' : 'Опубликовать'}
-          </button>
-          <button disabled={busy} onClick={() => setCopy(s)}>
-            Скопировать меню сюда
           </button>
           <button
             disabled={busy}
@@ -277,9 +265,7 @@ export function Owner({
               onClick={() =>
                 void navigator.clipboard
                   .writeText(secret)
-                  .catch(() =>
-                    setSecretError('Не удалось скопировать. Выделите пароль вручную.'),
-                  )
+                  .catch(() => setSecretError('Не удалось скопировать. Выделите пароль вручную.'))
               }
             >
               Скопировать
@@ -456,9 +442,7 @@ export function Owner({
                             <span key={m.store_id}>
                               {stores?.find((s) => s.id === m.store_id)?.settings.address ??
                                 'Точка ' + m.store_id}
-                              <small>
-                                {m.role === 'manager' ? 'Управляющий' : 'Сотрудник'}
-                              </small>
+                              <small>{m.role === 'manager' ? 'Управляющий' : 'Сотрудник'}</small>
                             </span>
                           ))
                       ) : (
@@ -622,18 +606,6 @@ export function Owner({
               setEditing(null);
               if (r.temporary_password) setSecret(r.temporary_password);
             }}
-          />
-        </Modal>
-      )}
-      {copy && (
-        <Modal title="Копирование меню" guard busy={busy} close={() => setCopy(null)}>
-          {error && <Notice>{error}</Notice>}
-          <CopyMenu
-            destination={copy}
-            stores={(stores ?? []).filter((s) => !s.archived)}
-            busy={busy}
-            run={run}
-            done={() => setCopy(null)}
           />
         </Modal>
       )}

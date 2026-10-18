@@ -98,8 +98,8 @@ Rebuild the browser image first if source/tests changed. Repeated runs against t
 | Tracking/history | Automatic updates, no private fields, token-only lookup, expired receipts, route switching, saved links and legacy repair |
 | Staff | Owner/manager/worker boundaries, mixed store roles, temporary passwords, resets, revocation and last-owner protection |
 | Shared kitchens | Pending/approved/revoked devices, concurrent shared logins, fixed 30-day deadline, store switching, alert-only credentials and offline coverage without intake suspension |
-| Toppings | Dish/standalone price and portion snapshots, quantity multiplication, shared availability, full-product injection protection and independent retry-safe menu copies |
-| Owner | Navigation/refresh/Back, shared store filters, full membership edits, menu-copy retry and active-order archival rejection |
+| Toppings | Dish/standalone price and portion snapshots, quantity multiplication, shared availability, full-product injection protection and central content propagation, local stock and retained option IDs |
+| Owner | Navigation/refresh/Back, shared store filters, full membership edits, owner-only common menu, retired write aliases and active-order archival rejection |
 | Privacy | Unconfigured intake, immutable versions, accepted retries after policy changes, requests/verification/export/erasure |
 | Retention | Seven-day/year boundaries, active exemptions, aggregates, repeated/concurrent jobs and restore-journal replay |
 | Reliability | Obsolete request cancellation, failed refreshes, unsaved drafts, reauthentication without duplicate actions |

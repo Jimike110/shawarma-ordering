@@ -68,20 +68,28 @@ test('mobile checkout, private tracking auto-refresh, and staff controls', async
   await kitchen.getByRole('button', { name: 'Возобновить' }).click();
   await kitchen.getByLabel('Раздел кухни', { exact: true }).selectOption('menu');
   const product = kitchen.locator('.staff-product').filter({ hasText: 'Классическая' });
-  await product.getByRole('button', { name: 'Изменить' }).click();
-  await kitchen.getByLabel('Цена, ₽').fill('315');
-  await kitchen.getByLabel('Доступен для заказа').uncheck();
-  await kitchen.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await product.getByRole('switch', { name: 'В продаже: Классическая', exact: true }).click();
   await expect(product).toContainText('Недоступен');
+  await kitchen.goto('/owner/menu');
+  const shared = kitchen
+    .locator('.owner-catalog-row')
+    .filter({ has: kitchen.getByRole('heading', { name: 'Классическая', exact: true }) });
+  await shared.getByRole('button', { name: 'Изменить', exact: true }).click();
+  await kitchen.getByLabel('Цена, ₽').fill('315');
+  await kitchen.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await expect(shared).toContainText('315');
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'В корзину: Классическая' })).toBeDisabled();
   const receipt = await page.request.get('/api/orders/' + trackURL.split('#')[1]);
   expect((await receipt.json()).total).toBe(290);
-  // Restore demonstration menu after testing.
-  await product.getByRole('button', { name: 'Изменить' }).click();
+  await shared.getByRole('button', { name: 'Изменить', exact: true }).click();
   await kitchen.getByLabel('Цена, ₽').fill('290');
-  await kitchen.getByLabel('Доступен для заказа').check();
   await kitchen.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await expect(shared).toContainText('290');
+  await kitchen.goto('/staff/stores/1');
+  await kitchen.getByLabel('Раздел кухни', { exact: true }).selectOption('menu');
+  await product.getByRole('switch', { name: 'В продаже: Классическая', exact: true }).click();
+  await expect(product).toContainText('В продаже');
   await kitchen.getByLabel('Раздел кухни', { exact: true }).selectOption('orders');
   await kitchen
     .locator('.kitchen-order')

@@ -116,6 +116,7 @@ DECLARE
   default_settings jsonb := convert_from(decode('${encode(defaults)}','base64'),'UTF8')::jsonb;
   target_settings jsonb;
 BEGIN
+  IF to_regclass('menu_products') IS NOT NULL THEN RAISE EXCEPTION 'Central catalogue is active: use the owner menu or catalog-import'; END IF;
   PERFORM id FROM stores WHERE id=${storeId} AND NOT archived FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Target store unavailable'; END IF;
   SELECT to_jsonb(s)-'id' INTO target_settings FROM settings s WHERE id=${storeId} FOR UPDATE;

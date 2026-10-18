@@ -76,7 +76,8 @@ test('staff contexts survive repeated kitchen and provider hot updates', async (
     );
     await expect(page.locator('[data-hmr-probe="kitchen"]')).toBeVisible();
     await page.getByLabel('Раздел кухни', { exact: true }).selectOption('menu');
-    await expect(page.getByRole('button', { name: 'Добавить товар', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Добавить товар', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Общее меню', exact: true })).toBeVisible();
   } finally {
     const before = updates;
     await writeFile(path, original);

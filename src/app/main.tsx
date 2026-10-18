@@ -23,6 +23,7 @@ import { OwnerPrivacy } from '@/features/privacy/OwnerPrivacy';
 import { OwnerLayout } from '@/features/owner/OwnerLayout';
 import { Help } from '@/features/support/Help';
 import { OwnerSupport } from '@/features/support/OwnerSupport';
+import { OwnerMenu } from '@/features/catalog/OwnerMenu';
 import { AppErrorBoundary, RecoveryScreen, RouteErrorBoundary } from '@/app/ErrorBoundary';
 import '@/app/styles/global.css';
 import '@/app/styles/brandPreview.css';
@@ -74,6 +75,7 @@ const router = createBrowserRouter(
               <Route path="/owner/analytics" element={<Owner section="analytics" />} />
               <Route path="/owner/privacy" element={<OwnerPrivacy />} />
               <Route path="/owner/support" element={<OwnerSupport />} />
+              <Route path="/owner/menu" element={<OwnerMenu />} />
             </Route>
           </Route>
         </Route>

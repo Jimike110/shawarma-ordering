@@ -171,6 +171,10 @@
   flex: 1;
   min-width: 0;
 }
+.owner-business-scope {
+  font-size: 13px;
+  color: #62626e;
+}
 .owner-header-title span {
   color: #74747f;
   display: block;
@@ -908,6 +912,13 @@
   }
 }
 @media (max-width: 700px) {
+  .owner-catalog-link {
+    display: none;
+  }
+  .owner-business-scope {
+    flex-basis: 100%;
+    order: 2;
+  }
   .owner-header {
     gap: 10px;
     padding: 12px 16px;

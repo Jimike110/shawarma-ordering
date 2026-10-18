@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"reflect"
 	"shawarma/internal/database"
 	"strings"
 	"testing"
@@ -109,7 +108,7 @@ func TestRolesAndStoreIsolation(t *testing.T) {
 		t.Fatal(e)
 	}
 	mustStatus(t, call(t, a, "PATCH", fmt.Sprintf("/api/staff/stores/1/products/%d/availability", p.ID), map[string]bool{"available": false}, w, a.Config.Origin), 404)
-	mustStatus(t, call(t, a, "PUT", fmt.Sprintf("/api/staff/stores/1/products/%d", p.ID), p, m, a.Config.Origin), 404)
+	mustStatus(t, call(t, a, "PUT", fmt.Sprintf("/api/staff/stores/1/products/%d", p.ID), p, m, a.Config.Origin), 403)
 	mustStatus(t, call(t, a, "PATCH", "/api/owner/stores/2", map[string]bool{"published": true}, owner, a.Config.Origin), 200)
 	c := checkout()
 	c.StoreID = second.ID
@@ -220,38 +219,19 @@ func TestOwnerCannotIssueTemporaryPasswordToSelf(t *testing.T) {
 	mustStatus(t, call(t, a, "GET", "/api/auth/me", nil, otherSession, ""), 401)
 	loginAccount(t, a, "owner", "personal-owner-new-password")
 }
-func TestCopyMenuIsIndependentAndIdempotent(t *testing.T) {
+func TestMenuCopyRetiredAndNewStoreStartsUnavailable(t *testing.T) {
 	s, a, owner := accessFixture(t)
 	second := fixtureShop(t, a, owner)
-	payload := map[string]any{"source_store_id": 1, "destination_store_id": second.ID, "product_ids": []int64{1, 2}, "request_key": strings.Repeat("k", 36)}
-	first := call(t, a, "POST", "/api/owner/menu-copy", payload, owner, a.Config.Origin)
-	mustStatus(t, first, 200)
-	repeat := call(t, a, "POST", "/api/owner/menu-copy", payload, owner, a.Config.Origin)
-	mustStatus(t, repeat, 200)
-	var firstProducts, replayProducts []Product
-	json.Unmarshal(first.Body.Bytes(), &firstProducts)
-	json.Unmarshal(repeat.Body.Bytes(), &replayProducts)
-	if !reflect.DeepEqual(firstProducts, replayProducts) {
-		t.Fatal("copy replay changed result")
-	}
+	mustStatus(t, call(t, a, "POST", "/api/owner/menu-copy", map[string]any{"source_store_id": 1, "destination_store_id": second.ID, "product_ids": []int64{1}}, owner, a.Config.Origin), 403)
 	products, e := s.Products(shopContext(context.Background(), second.ID))
-	if e != nil || len(products) != 2 || products[0].Available {
-		t.Fatal("copies not independent/unavailable")
+	if e != nil || len(products) != 3 {
+		t.Fatal("Central menu missing in new store", e)
 	}
-	products[0].Price = 900
-	if _, e = s.SaveProduct(shopContext(context.Background(), second.ID), products[0]); e != nil {
-		t.Fatal(e)
+	for _, p := range products {
+		if p.Available {
+			t.Fatal("New store must explicitly enable each offer")
+		}
 	}
-	original, _ := s.Products(context.Background())
-	if original[0].Price != 290 {
-		t.Fatal("copy edited source")
-	}
-	payload["product_ids"] = []int64{3}
-	mustStatus(t, call(t, a, "POST", "/api/owner/menu-copy", payload, owner, a.Config.Origin), 409)
-	c := checkout()
-	c.StoreID = second.ID
-	c.RequestKey = strings.Repeat("z", 36)
-	mustStatus(t, call(t, a, "POST", "/api/orders", c, nil, a.Config.Origin), 409)
 }
 func TestStoreRetryAndLegacyFingerprint(t *testing.T) {
 	s, a, owner := accessFixture(t)

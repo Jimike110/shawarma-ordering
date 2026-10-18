@@ -15,7 +15,7 @@ export function ProductEditor({
   done: () => void;
   expired: () => void;
 }) {
-  const { request: api } = useStaffStore();
+  const { request: api, role } = useStaffStore();
   const [value, setValue] = useState<Product>({
     ...product,
     ingredients: product.ingredients ?? '',
@@ -218,14 +218,16 @@ export function ProductEditor({
           value={value}
           onChange={(patch) => setValue({ ...value, ...patch })}
         />
-        <label className="checkbox-label">
-          <input
-            type="checkbox"
-            checked={value.available}
-            onChange={(e) => setValue({ ...value, available: e.target.checked })}
-          />{' '}
-          Доступен для заказа
-        </label>
+        {role !== 'catalog-owner' && (
+          <label className="checkbox-label">
+            <input
+              type="checkbox"
+              checked={value.available}
+              onChange={(e) => setValue({ ...value, available: e.target.checked })}
+            />{' '}
+            Доступен для заказа
+          </label>
+        )}
         {error && <Notice>{error}</Notice>}
         <div className="form-row">
           <button type="button" className="button secondary" onClick={done}>

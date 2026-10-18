@@ -208,7 +208,7 @@ test('worker changes temporary password, runs a shift, and cannot lift an owner 
   }
 });
 
-test('separate store baskets, independent menu copies and cross-store checkout retry', async ({
+test('separate store baskets, shared catalogue and cross-store checkout retry', async ({
   page,
   request,
 }) => {
@@ -222,17 +222,17 @@ test('separate store baskets, independent menu copies and cross-store checkout r
   const original = current.products.find((p: any) => p.available);
   let receipt: any;
   try {
-    const copied = await write(request, '/owner/menu-copy', {
-      source_store_id: 1,
-      destination_store_id: shop.id,
-      product_ids: [original.id],
-      request_key: 'copy-' + Date.now().toString().padEnd(32, '0'),
-    });
+    const menu = await (await request.get('/api/staff/stores/' + shop.id + '/menu')).json();
+    const shared = menu.products.find((p: any) => p.name === original.name);
+    expect(shared).toBeTruthy();
+    expect(shared.id).not.toBe(original.id);
+    expect(shared.price).toBe(original.price);
+    expect(shared.available).toBe(false);
     await write(
       request,
-      '/staff/stores/' + shop.id + '/products/' + copied[0].id,
-      { ...copied[0], name: 'Ленская классическая', available: true },
-      'PUT',
+      '/staff/stores/' + shop.id + '/products/' + shared.id + '/availability',
+      { available: true },
+      'PATCH',
     );
     await write(request, '/owner/stores/' + shop.id, { published: true }, 'PATCH');
     await page.goto('/');
@@ -253,7 +253,7 @@ test('separate store baskets, independent menu copies and cross-store checkout r
       shop.settings.address,
     );
     await expect(page.getByRole('button', { name: 'Открыть корзину' })).toHaveCount(0);
-    await page.getByRole('button', { name: 'В корзину: Ленская классическая' }).click();
+    await page.getByRole('button', { name: 'В корзину: ' + original.name }).click();
     await choosePickup(page, current.settings.address);
     await page.getByRole('button', { name: 'Открыть корзину' }).click();
     await expect(page.getByRole('dialog', { name: 'Ваш заказ' })).toContainText(original.name);

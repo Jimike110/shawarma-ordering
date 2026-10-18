@@ -111,7 +111,9 @@ export function OwnerLayout() {
       ? 'Персональные данные'
       : location.pathname === '/owner/support'
         ? 'Сообщения гостей'
-        : (destinations.find((d) => d.path === location.pathname)?.label ?? 'Обзор');
+        : location.pathname === '/owner/menu'
+          ? 'Общее меню'
+          : (destinations.find((d) => d.path === location.pathname)?.label ?? 'Обзор');
   useEffect(() => {
     document.title = title + ' · Управление бизнесом';
   }, [title]);
@@ -150,6 +152,7 @@ export function OwnerLayout() {
           </Link>
           {nav}
           <div className="owner-secondary">
+            <NavLink to="/owner/menu">Общее меню</NavLink>
             <NavLink to={href('/owner/support')}>
               <MessageCircle size={19} />
               Сообщения гостей
@@ -169,29 +172,39 @@ export function OwnerLayout() {
               <span>Управление бизнесом</span>
               <strong>{title}</strong>
             </div>
-            <label className="owner-store-select">
-              Точка
-              <select
-                aria-label="Точка"
-                value={selected}
-                disabled={!q.data}
-                onChange={(e) => selectStore(e.target.value)}
-              >
-                <option value="">Все точки</option>
-                {q.data?.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.settings.address || s.settings.shop_name}
-                    {s.archived ? ' · архив' : ''}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {location.pathname === '/owner/menu' ? (
+              <span className="owner-business-scope">Для всего бизнеса</span>
+            ) : (
+              <label className="owner-store-select">
+                Точка
+                <select
+                  aria-label="Точка"
+                  value={selected}
+                  disabled={!q.data}
+                  onChange={(e) => selectStore(e.target.value)}
+                >
+                  <option value="">Все точки</option>
+                  {q.data?.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.settings.address || s.settings.shop_name}
+                      {s.archived ? ' · архив' : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {location.pathname !== '/owner/menu' && (
+              <Link to="/owner/menu" className="button secondary small owner-catalog-link">
+                Общее меню
+              </Link>
+            )}
             <ActionMenu label="Аккаунт" className="owner-account">
               <p>
                 {user!.display_name}
                 <small>Владелец · все точки</small>
               </p>
               <Link to={href('/owner/privacy')}>Персональные данные</Link>
+              <Link to="/owner/menu">Общее меню</Link>
               <Link to={href('/owner/support')}>Сообщения гостей</Link>
               <Link to="/staff/account">Сменить пароль</Link>
               <button
@@ -222,7 +235,7 @@ export function OwnerLayout() {
                   ':' +
                   location.pathname +
                   ':' +
-                  selected +
+                  (location.pathname === '/owner/menu' ? '' : selected) +
                   (location.pathname === '/owner/privacy'
                     ? ':' + (params.get('section') ?? 'documents')
                     : '')

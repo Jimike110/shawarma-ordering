@@ -17,11 +17,14 @@ async function login(request: APIRequestContext) {
   ).toBe(true);
 }
 async function mutate(request: APIRequestContext, path: string, data: unknown, method = 'PUT') {
-  const result = await request.fetch('/api/kitchen/' + path, {
-    method,
-    headers: { Origin: origin },
-    data,
-  });
+  const result = await request.fetch(
+    (path.startsWith('products/') ? '/api/owner/menu/' : '/api/kitchen/') + path,
+    {
+      method,
+      headers: { Origin: origin },
+      data,
+    },
+  );
   expect(result.ok(), await result.text()).toBe(true);
   return result.json();
 }
@@ -224,9 +227,9 @@ test('staff edit shop information and options; kitchen shows new and overdue ord
     await page.getByLabel('Пароль', { exact: true }).fill(password!);
     await page.getByRole('button', { name: 'Войти', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Кухня', exact: true })).toBeVisible();
-    await page.getByLabel('Раздел кухни', { exact: true }).selectOption('menu');
+    await page.goto('/owner/menu');
     await page
-      .locator('.staff-product')
+      .locator('.owner-catalog-row')
       .filter({ hasText: 'Классическая' })
       .getByRole('button', { name: 'Изменить' })
       .click();
@@ -235,10 +238,13 @@ test('staff edit shop information and options; kitchen shows new and overdue ord
     await page.getByRole('button', { name: 'Добавить опцию' }).click();
     await page.getByLabel('Название опции').fill('Без соуса');
     await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
-    await expect(page.locator('.staff-product').filter({ hasText: 'Классическая' })).toBeVisible();
+    await expect(
+      page.locator('.owner-catalog-row').filter({ hasText: 'Классическая' }),
+    ).toBeVisible();
     const saved = (await (await request.get('/api/menu')).json()).products[0];
     expect(saved.ingredients).toBe('Тестовый состав из панели');
     expect(saved.options[0].label).toBe('Без соуса');
+    await page.goto('/staff/stores/1');
     await page.getByLabel('Раздел кухни', { exact: true }).selectOption('settings');
     await page.getByLabel('Телефон', { exact: true }).fill('+7 000 000-00-00');
     await page.getByLabel('Ссылка на карту', { exact: true }).fill('https://example.com/test-map');

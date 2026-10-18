@@ -108,6 +108,7 @@ DECLARE
   m jsonb; candidate_ids bigint[]; target bigint; old_options jsonb; old_groups jsonb;
   merged_options jsonb; merged_groups jsonb; source_key text := snapshot->>'source';
 BEGIN
+  IF to_regclass('menu_products') IS NOT NULL THEN RAISE EXCEPTION 'Central catalogue is active: use catalog-import with preview and -apply'; END IF;
   PERFORM id FROM stores WHERE id=${storeId} AND NOT archived FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Target store missing or archived'; END IF;
   IF EXISTS(SELECT 1 FROM menu_import_runs WHERE store_id=${storeId} AND source=source_key AND snapshot_hash='${hash}') THEN
@@ -175,6 +176,7 @@ DECLARE
   run_source text := source_key||':ingredients';
   m jsonb; candidate_ids bigint[]; target bigint; changed integer := 0;
 BEGIN
+  IF to_regclass('menu_products') IS NOT NULL THEN RAISE EXCEPTION 'Central catalogue is active: use catalog-import with preview and -apply'; END IF;
   PERFORM id FROM stores WHERE id=${storeId} AND NOT archived FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Target store missing or archived'; END IF;
   IF EXISTS(SELECT 1 FROM menu_import_runs WHERE store_id=${storeId} AND source=run_source AND snapshot_hash='${hash}') THEN
@@ -208,6 +210,7 @@ DECLARE
   run_source text := source_key||':prices';
   m jsonb; candidate_ids bigint[]; target bigint;
 BEGIN
+  IF to_regclass('menu_products') IS NOT NULL THEN RAISE EXCEPTION 'Central catalogue is active: use catalog-import with preview and -apply'; END IF;
   PERFORM id FROM stores WHERE id=${storeId} AND NOT archived FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Target store missing or archived'; END IF;
   IF EXISTS(SELECT 1 FROM menu_import_runs WHERE store_id=${storeId} AND source=run_source AND snapshot_hash='${hash}') THEN

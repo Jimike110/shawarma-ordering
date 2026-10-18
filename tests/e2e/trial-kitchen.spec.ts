@@ -88,18 +88,22 @@ test('owner approves shared devices, tablets retain access and rotation revokes 
       await expect(page.getByLabel('Раздел кухни', { exact: true })).toBeVisible();
       await expect(page.locator('.kitchen-tabs, .new-orders-notice, .queue-stats')).toHaveCount(0);
       if (width >= 800) {
-        await expect.poll(async () => {
-          const area = await page.locator('.kitchen-board').boundingBox();
-          return area ? area.height / 800 : 0;
-        }).toBeGreaterThan(0.7);
+        await expect
+          .poll(async () => {
+            const area = await page.locator('.kitchen-board').boundingBox();
+            return area ? area.height / 800 : 0;
+          })
+          .toBeGreaterThan(0.7);
       }
       await page.screenshot({ path: `artifacts/trial/kitchen-${width}.png`, fullPage: false });
     }
     await page.setViewportSize({ width: 1024, height: 600 });
-    await expect.poll(async () => {
-      const area = await page.locator('.kitchen-board').boundingBox();
-      return area ? area.height / 600 : 0;
-    }).toBeGreaterThan(0.65);
+    await expect
+      .poll(async () => {
+        const area = await page.locator('.kitchen-board').boundingBox();
+        return area ? area.height / 600 : 0;
+      })
+      .toBeGreaterThan(0.65);
     await page.screenshot({ path: 'artifacts/trial/kitchen-1024-landscape.png' });
     await page.setViewportSize({ width: 1440, height: 800 });
     const newLane = page.locator('.kitchen-lane-new .kitchen-lane-list');
@@ -185,7 +189,7 @@ test('canonical topping editor exposes both offers and the customer sees price, 
 }) => {
   const name = 'Соус для проверки ' + Date.now();
   const dishName = 'Блюдо для проверки ' + Date.now();
-  const dishResponse = await request.post('/api/staff/stores/1/products', {
+  const dishResponse = await request.post('/api/owner/menu/products', {
     headers: { Origin: origin },
     data: {
       name: dishName,
@@ -202,10 +206,20 @@ test('canonical topping editor exposes both offers and the customer sees price, 
     },
   });
   expect(dishResponse.ok()).toBe(true);
-  const dish = await dishResponse.json();
+  const master = await dishResponse.json();
+  const dish = (await (await request.get('/api/menu')).json()).products.find(
+    (p: any) => p.name === dishName,
+  );
+  expect(
+    (
+      await request.patch('/api/staff/stores/1/products/' + dish.id + '/availability', {
+        headers: { Origin: origin },
+        data: { available: true },
+      })
+    ).ok(),
+  ).toBe(true);
   await page.context().addCookies((await request.storageState()).cookies);
-  await page.goto('/staff/stores/1');
-  await page.getByLabel('Раздел кухни', { exact: true }).selectOption('menu');
+  await page.goto('/owner/menu');
   await page.getByRole('button', { name: 'Новая добавка', exact: true }).click();
   const editor = page.getByRole('dialog', { name: 'Новая добавка', exact: true });
   await editor.getByLabel('Название', { exact: true }).fill(name);
@@ -214,7 +228,7 @@ test('canonical topping editor exposes both offers and the customer sees price, 
   await editor.getByLabel('Порция в блюдо', { exact: true }).fill('20 г');
   await editor.getByLabel('Цена отдельно, ₽').fill('50');
   await editor.getByLabel('Порция отдельно', { exact: true }).fill('40 г');
-  await editor.getByLabel('Доступна в обоих вариантах').check();
+
   await editor.getByLabel(dishName, { exact: true }).check();
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -223,9 +237,20 @@ test('canonical topping editor exposes both offers and the customer sees price, 
   }
   await editor.getByRole('button', { name: 'Сохранить добавку', exact: true }).click();
   await expect(editor).not.toBeVisible();
+  const globalTop = (await (await request.get('/api/owner/menu/toppings')).json()).find(
+    (t: any) => t.name === name,
+  );
   const top = (await (await request.get('/api/staff/stores/1/toppings')).json()).find(
     (t: any) => t.name === name,
   );
+  expect(
+    (
+      await request.patch('/api/staff/stores/1/toppings/' + top.id + '/availability', {
+        headers: { Origin: origin },
+        data: { available: true },
+      })
+    ).ok(),
+  ).toBe(true);
   const customer = await browser.newContext({
     baseURL: origin,
     viewport: { width: 390, height: 844 },
@@ -254,10 +279,10 @@ test('canonical topping editor exposes both offers and the customer sees price, 
     );
   } finally {
     await customer.close();
-    await request.delete('/api/staff/stores/1/products/' + top.standalone_product_id, {
+    await request.delete('/api/owner/menu/toppings/' + globalTop.id, {
       headers: { Origin: origin },
     });
-    await request.delete('/api/staff/stores/1/products/' + dish.id, {
+    await request.delete('/api/owner/menu/products/' + master.id, {
       headers: { Origin: origin },
     });
   }

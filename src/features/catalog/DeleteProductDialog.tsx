@@ -15,7 +15,7 @@ export function DeleteProductDialog({
   deleted: (alreadyRemoved: boolean) => void;
   expired: () => void;
 }) {
-  const { request: api } = useStaffStore();
+  const { request: api, role } = useStaffStore();
   const ref = useRef<HTMLDialogElement>(null);
   const removed = useRef(false);
   const [busy, setBusy] = useState(false),
@@ -26,7 +26,7 @@ export function DeleteProductDialog({
     dialog?.showModal();
     return () => {
       dialog?.close();
-      if (removed.current) document.getElementById('kitchen-menu-heading')?.focus();
+      if (removed.current) document.getElementById('owner-menu-heading')?.focus();
       else restore?.focus();
     };
   }, []);
@@ -65,7 +65,9 @@ export function DeleteProductDialog({
       <form onSubmit={submit}>
         <h2 id="delete-product-title">Удалить товар?</h2>
         <p id="delete-product-description">
-          «{product.name}» будет удалён из меню этой точки. Отменить удаление нельзя.
+          «{product.name}» будет удалён{' '}
+          {role === 'catalog-owner' ? 'из меню всех точек' : 'из меню этой точки'}. Отменить
+          удаление нельзя.
         </p>
         <p className="muted">Состав и цены в уже оформленных заказах сохранятся.</p>
         {error && <Notice>{error}</Notice>}

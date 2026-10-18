@@ -72,6 +72,7 @@ if (process.argv.includes('--download-photos'))
 const catalog = Buffer.from(JSON.stringify(manifest.products)).toString('base64');
 const sql = `\\set ON_ERROR_STOP on
 BEGIN;
+DO $$ BEGIN IF to_regclass('menu_products') IS NOT NULL THEN RAISE EXCEPTION 'Central catalogue is active: use the owner menu or catalog-import'; END IF; END $$;
 DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM stores WHERE id=${storeId} AND NOT archived) THEN RAISE EXCEPTION 'Target store unavailable'; END IF; END $$;
 SELECT id FROM stores WHERE id=${storeId} FOR UPDATE;
 SELECT id FROM settings WHERE id=${storeId} FOR UPDATE;

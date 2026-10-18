@@ -21,6 +21,8 @@ interface Topping {
   standalone_portion: string;
   standalone_product_id: number;
   product_ids: number[];
+  review_required?: boolean;
+  origin_stores?: number[];
 }
 
 type ToppingDraft = Omit<Topping, 'extra_price' | 'standalone_price'> & {
@@ -44,8 +46,17 @@ const empty: ToppingDraft = {
   product_ids: [],
 };
 
-export function ToppingsPanel({ products, saved }: { products: Product[]; saved: () => void }) {
+export function ToppingsPanel({
+  products,
+  saved,
+  onDirty,
+}: {
+  products: Product[];
+  saved: () => void;
+  onDirty?: (dirty: boolean) => void;
+}) {
   const { request, role } = useStaffStore();
+  const central = role === 'catalog-owner';
   const load = useCallback(
     (signal: AbortSignal) => request<Topping[]>('/kitchen/toppings', { signal }),
     [request],
@@ -56,6 +67,10 @@ export function ToppingsPanel({ products, saved }: { products: Product[]; saved:
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  useEffect(() => {
+    onDirty?.(dirty);
+    return () => onDirty?.(false);
+  }, [dirty, onDirty]);
   useEffect(() => {
     if (!dirty) return;
     const warn = (e: BeforeUnloadEvent) => {
@@ -83,9 +98,10 @@ export function ToppingsPanel({ products, saved }: { products: Product[]; saved:
     setError('');
     setNotice('');
     try {
+      const { review_required, origin_stores, ...input } = editing;
       await request('/kitchen/toppings' + (editing.id ? '/' + editing.id : ''), {
         method: editing.id ? 'PUT' : 'POST',
-        body: json(editing),
+        body: json(input),
       });
       setEditing(null);
       setDirty(false);
@@ -120,7 +136,7 @@ export function ToppingsPanel({ products, saved }: { products: Product[]; saved:
     if (
       busy ||
       !window.confirm(
-        `Удалить «${t.name}» из отдельной продажи и из всех блюд этой точки? Старые чеки сохранятся.`,
+        `Удалить «${t.name}» из отдельной продажи и из всех блюд ${central ? 'всех точек' : 'этой точки'}? Старые чеки сохранятся.`,
       )
     )
       return;
@@ -128,7 +144,10 @@ export function ToppingsPanel({ products, saved }: { products: Product[]; saved:
     setError('');
     setNotice('');
     try {
-      await request('/kitchen/products/' + t.standalone_product_id, { method: 'DELETE' });
+      await request(
+        central ? '/kitchen/toppings/' + t.id : '/kitchen/products/' + t.standalone_product_id,
+        { method: 'DELETE' },
+      );
       data.refresh();
       saved();
       setNotice('Добавка удалена.');
@@ -142,7 +161,7 @@ export function ToppingsPanel({ products, saved }: { products: Product[]; saved:
     <section className="panel toppings-panel">
       <div className="section-top">
         <h2>Добавки и соусы</h2>
-        {role !== 'worker' && (
+        {central && (
           <button
             className="button secondary"
             onClick={() => {
@@ -170,6 +189,12 @@ export function ToppingsPanel({ products, saved }: { products: Product[]; saved:
         <article className="topping-row" key={t.id}>
           <div>
             <h3>{t.name}</h3>
+            {t.review_required && (
+              <Notice kind="warning">
+                Разные версии добавки в прежних меню. Проверьте и сохраните нужную версию для всех
+                точек.
+              </Notice>
+            )}
             <p>
               В блюдо: {rub(t.extra_price)}
               {t.extra_portion && ` / ${t.extra_portion}`} · Отдельно: {rub(t.standalone_price)}
@@ -178,17 +203,19 @@ export function ToppingsPanel({ products, saved }: { products: Product[]; saved:
             <small>Блюд: {t.product_ids.length}</small>
           </div>
           <div className="form-actions">
-            <button
-              className="button secondary"
-              role="switch"
-              aria-checked={t.available}
-              aria-label={'Доступность добавки ' + t.name}
-              disabled={busy}
-              onClick={() => void toggle(t)}
-            >
-              {t.available ? 'В продаже' : 'Недоступна'}
-            </button>
-            {role !== 'worker' && (
+            {!central && (
+              <button
+                className="button secondary"
+                role="switch"
+                aria-checked={t.available}
+                aria-label={'Доступность добавки ' + t.name}
+                disabled={busy}
+                onClick={() => void toggle(t)}
+              >
+                {t.available ? 'В продаже' : 'Недоступна'}
+              </button>
+            )}
+            {central && (
               <>
                 <button
                   className="button secondary"
@@ -316,14 +343,16 @@ export function ToppingsPanel({ products, saved }: { products: Product[]; saved:
                   />
                 </label>
               </div>
-              <label className="check-label">
-                <input
-                  type="checkbox"
-                  checked={editing.available}
-                  onChange={(e) => change({ available: e.target.checked })}
-                />
-                Доступна в обоих вариантах
-              </label>
+              {!central && (
+                <label className="check-label">
+                  <input
+                    type="checkbox"
+                    checked={editing.available}
+                    onChange={(e) => change({ available: e.target.checked })}
+                  />
+                  Доступна в обоих вариантах
+                </label>
+              )}
               <fieldset>
                 <legend>Предлагать в блюдах</legend>
                 {products

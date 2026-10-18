@@ -6,6 +6,8 @@ The product is pickup ordering for stores within one business. Design must not i
 
 ## Visual language
 
+Menu editing belongs to the business-wide owner **Общее меню** screen, visibly labelled **Для всего бизнеса**. Store selection must not narrow a global edit. Kitchen **Стоп-лист** exposes availability switches and search without content/price/deletion controls, including for managers. Explain that new offers start unavailable and flag conflicting legacy versions for review. Keep the four main owner destinations; expose the shared menu in the header and secondary navigation.
+
 - Load the bundled **Inter Variable** font from `/fonts/InterVariable.woff2`, including Cyrillic. A CSS family name without the font asset is insufficient. Provenance/license: [font credits](../public/fonts/CREDITS.md).
 - Use regular/medium body text and restrained semibold headings. Use tabular numbers for times, quantities and money.
 - White surfaces, pale grey backgrounds, dark text, subtle dividers and restrained red-orange primary actions.
@@ -111,7 +113,7 @@ Overview order:
 
 Show all relevant blockers; an ordinary scheduled closure is informational. Lifting an owner stop must not imply that a pause or missing privacy publication disappeared.
 
-Store/staff screens use compact desktop rows and readable phone cards. Keep search/filter controls, explicit saves, confirmations and full assignments. New stores start unpublished; menu copying names source/destination and retains the same retry key.
+Store/staff screens use compact desktop rows and readable phone cards. Keep search/filter controls, explicit saves, confirmations and full assignments. New stores start unpublished with the shared catalogue unavailable locally; do not offer menu copying.
 
 Analytics separates metrics, order history and activity through URL-backed views. Label dates, units, axes, sample counts and missing timing data. Include zero-order days and an accessible table. Never label completed-order value as verified revenue.
 

@@ -62,6 +62,10 @@ func (a *API) createShop(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback()
+	if e = lockBusinessCatalog(r.Context(), tx); e != nil {
+		fail(w, e)
+		return
+	}
 	var exists bool
 	if e = tx.QueryRowContext(r.Context(), "SELECT EXISTS(SELECT 1 FROM stores WHERE slug=$1)", input.Slug).Scan(&exists); e != nil {
 		fail(w, e)
@@ -75,6 +79,9 @@ func (a *API) createShop(w http.ResponseWriter, r *http.Request) {
 	e = tx.QueryRowContext(r.Context(), "INSERT INTO stores(slug) VALUES($1) RETURNING id", input.Slug).Scan(&id)
 	if e == nil {
 		_, e = tx.ExecContext(r.Context(), "INSERT INTO settings(id,shop_name,address,city,demo_mode) VALUES($1,$2,$3,'Санкт-Петербург',false)", id, input.Name, input.Address)
+	}
+	if e == nil {
+		e = syncBusinessCatalog(r.Context(), tx)
 	}
 	if e == nil {
 		e = audit(shopContext(r.Context(), id), tx, "store.create", fmt.Sprint(id))

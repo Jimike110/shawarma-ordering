@@ -117,9 +117,9 @@ Prefix: `/api/staff/stores/{storeId}`.
 | PATCH | `/orders/{id}` | Staff | Status/ETA/cancellation |
 | PATCH | `/operations` | Staff | Narrow shift controls |
 | PATCH | `/products/{id}/availability` | Staff | Availability only |
-| POST | `/products` | Management | Create product |
-| PUT | `/products/{id}` | Management | Replace editable product fields |
-| DELETE | `/products/{id}` | Management | Permanent removal, preserving receipts |
+| POST | `/products` | Retired | 403; use owner business menu |
+| PUT | `/products/{id}` | Retired | 403; use owner business menu |
+| DELETE | `/products/{id}` | Retired | 403; use owner business menu |
 | PUT | `/settings` | Management | Replace editable settings |
 | GET | `/history` | Management | Paginated full retained history |
 | GET | `/analytics` | Management | Store report |
@@ -166,7 +166,10 @@ All require an owner session. **R** additionally requires recent password confir
 | POST | `/api/owner/users` | Yes | Create account and temporary password |
 | PUT | `/api/owner/users/{id}` | Yes | Update account/access |
 | POST | `/api/owner/users/{id}/reset-password` | Yes | Issue replacement temporary password |
-| POST | `/api/owner/menu-copy` | Yes | Retry-safe independent menu copy |
+| GET | `/api/owner/menu` | | Business-wide canonical products, including review flags |
+| POST / PUT / DELETE | `/api/owner/menu/products[/{id}]` | | Owner-only content management across all stores |
+| GET | `/api/owner/menu/toppings` | | Shared topping content and dish assignments |
+| POST / PUT / DELETE | `/api/owner/menu/toppings[/{id}]` | | Owner-only topping management across all stores |
 | GET | `/api/owner/orders` | | Retained order history |
 | GET | `/api/owner/analytics` | | Combined/store report |
 | GET | `/api/owner/activity` | | Business/store activity |
@@ -224,14 +227,14 @@ Shared login accepts `device_label` alongside username/password. New devices ret
 | POST | `/api/kitchen-device/heartbeat` | Restricted bearer only; native health |
 | POST | `/api/staff/device-heartbeat` | Approved shared staff session + Origin; browser health |
 | GET | `/api/staff/stores/{storeId}/toppings` | Assigned staff; canonical offers and assignments |
-| POST / PUT | `/api/staff/stores/{storeId}/toppings[/{id}]` | Management; save topping and explicit `product_ids` atomically |
+| POST / PUT | `/api/staff/stores/{storeId}/toppings[/{id}]` | Retired; 403, use owner business menu |
 | PATCH | `/api/staff/stores/{storeId}/toppings/{id}/availability` | Assigned staff; only `{available:boolean}` |
 
 Health payload: `monitoring`, `audio_ready`, `volume` (0–100), `connection_ok`, `app_version`. Web volume is capability only: the browser cannot measure physical output volume. Device offline threshold is 60 seconds; intake does not depend on coverage. Native credentials cannot authorize full-order or mutation endpoints. Short web sessions expire within 12 hours; refresh never extends the absolute remembered deadline. Rotation/disabling/revocation invalidates refresh and native authorization too.
 
 Topping fields: `name`, `description`, `image`, `ingredients`, `allergens`, `available`, `extra_price`, `extra_portion`, `standalone_price`, `standalone_portion`, `product_ids`. `standalone_product_id` is server-owned. Both prices are integer rubles. Canonical options add optional `topping_id`, `portion`, `available` while retaining existing option ID checkout format. An omitted availability field on legacy options means available. Each option can be selected once per dish; quantities multiply the full unit price. Receipts snapshot product portions and selected topping labels/portions/prices. Full-product saves cannot overwrite canonical extras. Deleting a standalone offer uses the existing authorized product DELETE and removes its current topping relationships.
 
-Menu copying remaps canonical toppings/assignments into the destination, creates needed standalone offers and starts all copies unavailable. Accepted retry results remain immutable; historical order items are never rewritten.
+Menu copying is retired (`central_menu_required`, 403). Store product/topping content-write aliases also return 403, including for owners, so an old local request cannot silently become a global edit. Owners use `/api/owner/menu/*`; IDs there identify masters, while customer/staff store APIs retain existing local offer IDs. Central updates preserve local availability. New products/toppings start unavailable in every store. Managers/workers retain only local availability controls. Legacy per-dish extras use `PATCH /api/staff/stores/{storeId}/products/{id}/options/{optionId}/availability` with only `available`; canonical topping extras must use the shared local topping switch. Accepted retries and historical snapshots remain unchanged.
 
 ## Customer support
 

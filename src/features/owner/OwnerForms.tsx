@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { api, errorMessage, json } from '@/shared/api/client';
 import { Notice } from '@/shared/ui/Feedback';
-import { randomKey } from '@/shared/lib/requestKey';
-import { type StaffAccount, type Store, type Product } from '@/shared/api/types';
+import { type StaffAccount, type Store } from '@/shared/api/types';
 
 type UserInput = Pick<
   StaffAccount,
@@ -41,21 +40,12 @@ export function NewStore({
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        void run(
-          '/owner/stores',
-          { method: 'POST', body: json({ name, address, slug }) },
-          done,
-        );
+        void run('/owner/stores', { method: 'POST', body: json({ name, address, slug }) }, done);
       }}
     >
       <label>
         Название
-        <input
-          required
-          maxLength={100}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
+        <input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
       </label>
       <label>
         Адрес
@@ -289,108 +279,12 @@ export function StoreLifecycle({
         </>
       ) : (
         <p>
-          Точка исчезнет из списка для гостей. Заказы и отчёты сохранятся. Сначала нужно
-          завершить активные заказы.
+          Точка исчезнет из списка для гостей. Заказы и отчёты сохранятся. Сначала нужно завершить
+          активные заказы.
         </p>
       )}
       <button className="button" disabled={busy}>
         {kind === 'stop' ? 'Остановить приём' : 'В архив'}
-      </button>
-    </form>
-  );
-}
-
-export function CopyMenu({
-  destination,
-  stores,
-  run,
-  busy,
-  done,
-}: {
-  destination: Store;
-  stores: Store[];
-  run: Action;
-  busy: boolean;
-  done: () => void;
-}) {
-  const [source, setSource] = useState(''),
-    [products, setProducts] = useState<Product[]>([]),
-    [selected, setSelected] = useState<number[]>([]),
-    [error, setError] = useState('');
-  const key = useRef(randomKey());
-  useEffect(() => {
-    setProducts([]);
-    setSelected([]);
-    key.current = randomKey();
-    if (!source) return;
-    const c = new AbortController();
-    api<{ products: Product[] }>('/staff/stores/' + source + '/menu', { signal: c.signal })
-      .then((r) => setProducts(r.products))
-      .catch((e) => {
-        if (!c.signal.aborted) setError(errorMessage(e));
-      });
-    return () => c.abort();
-  }, [source]);
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        void run(
-          '/owner/menu-copy',
-          {
-            method: 'POST',
-            body: json({
-              source_store_id: Number(source),
-              destination_store_id: destination.id,
-              product_ids: selected,
-              request_key: key.current,
-            }),
-          },
-          done,
-        );
-      }}
-    >
-      <p>
-        В точку {destination.settings.address}. Существующие товары сохранятся. Копии появятся
-        как недоступные.
-      </p>
-      <label>
-        Откуда скопировать
-        <select required value={source} onChange={(e) => setSource(e.target.value)}>
-          <option value="">Выберите точку</option>
-          {stores
-            .filter((s) => s.id !== destination.id)
-            .map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.settings.address}
-              </option>
-            ))}
-        </select>
-      </label>
-      {source && (
-        <p>
-          Из: {stores.find((s) => String(s.id) === source)?.settings.address}. В:{' '}
-          {destination.settings.address}.
-        </p>
-      )}
-      {error && <Notice>{error}</Notice>}
-      {products.map((p) => (
-        <label className="checkbox" key={p.id}>
-          <input
-            type="checkbox"
-            checked={selected.includes(p.id)}
-            onChange={(e) => {
-              key.current = randomKey();
-              setSelected(
-                e.target.checked ? [...selected, p.id] : selected.filter((id) => id !== p.id),
-              );
-            }}
-          />
-          {p.name}
-        </label>
-      ))}
-      <button className="button" disabled={busy || !selected.length}>
-        Скопировать выбранные товары
       </button>
     </form>
   );

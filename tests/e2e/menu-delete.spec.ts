@@ -7,7 +7,7 @@ test('menu deletion confirms the item, retains failures and preserves purchased 
   page,
   request,
 }) => {
-  const created = await request.post('/api/staff/stores/1/products', {
+  const created = await request.post('/api/owner/menu/products', {
     headers: { Origin: origin },
     data: {
       name: 'Товар для удаления',
@@ -24,7 +24,18 @@ test('menu deletion confirms the item, retains failures and preserves purchased 
     },
   });
   expect(created.ok()).toBe(true);
-  const product = await created.json();
+  const master = await created.json();
+  const product = (await (await request.get('/api/menu')).json()).products.find(
+    (p: any) => p.name === master.name,
+  );
+  expect(
+    (
+      await request.patch('/api/staff/stores/1/products/' + product.id + '/availability', {
+        headers: { Origin: origin },
+        data: { available: true },
+      })
+    ).ok(),
+  ).toBe(true);
   const doc = await (await request.get('/api/privacy')).json();
   const payload = {
     name: '',
@@ -38,10 +49,9 @@ test('menu deletion confirms the item, retains failures and preserves purchased 
   expect(ordered.ok()).toBe(true);
   const receipt = await ordered.json();
   await page.context().addCookies((await request.storageState()).cookies);
-  await page.goto('/staff/stores/1');
-  await page.getByLabel('Раздел кухни', { exact: true }).selectOption('menu');
+  await page.goto('/owner/menu');
   const item = page
-    .locator('.staff-product')
+    .locator('.owner-catalog-row')
     .filter({ has: page.getByRole('heading', { name: product.name, exact: true }) });
   const remove = item.getByRole('button', { name: 'Удалить товар ' + product.name, exact: true });
   await expect(remove).toBeVisible();
@@ -69,7 +79,7 @@ test('menu deletion confirms the item, retains failures and preserves purchased 
     await page.screenshot({ path: `artifacts/menu-delete/confirm-${width}.png` });
     await dialog.getByRole('button', { name: 'Отмена', exact: true }).click();
   }
-  const endpoint = '**/api/staff/stores/1/products/' + product.id;
+  const endpoint = '**/api/owner/menu/products/' + master.id;
   await page.route(endpoint, (route) =>
     route.request().method() === 'DELETE'
       ? route.fulfill({
@@ -93,9 +103,9 @@ test('menu deletion confirms the item, retains failures and preserves purchased 
   await expect(dialog).toHaveCount(0);
   await expect(item).toHaveCount(0);
   await expect(
-    page.getByRole('status').filter({ hasText: `«${product.name}» удалён из меню.` }),
+    page.getByRole('status').filter({ hasText: 'Товар удалён из всех точек.' }),
   ).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Ваше меню', exact: true })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Общее меню', exact: true })).toBeFocused();
   const tracked = await request.get('/api/orders/' + receipt.token);
   expect(tracked.ok()).toBe(true);
   expect((await tracked.json()).items).toEqual(receipt.items);

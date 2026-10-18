@@ -11,13 +11,11 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Pause,
   Play,
-  Plus,
   RefreshCw,
   SlidersHorizontal,
   UtensilsCrossed,
   Volume2,
   VolumeX,
-  Trash2,
   Flame,
 } from 'lucide-react';
 import { ApiError, errorMessage, json } from '@/shared/api/client';
@@ -30,17 +28,10 @@ import { type Order, type Product } from '@/shared/api/types';
 import { Link } from 'react-router-dom';
 import { PauseDialog } from '@/features/kitchen/PauseDialog';
 import { OrderCard } from '@/features/kitchen/OrderCard';
-import { DeleteProductDialog } from '@/features/catalog/DeleteProductDialog';
-import { ProductEditor } from '@/features/catalog/ProductEditor';
+
 import { SettingsForm } from '@/features/stores/SettingsForm';
 
-function KitchenControls({
-  children,
-  section,
-}: {
-  children: ReactNode;
-  section: string;
-}) {
+function KitchenControls({ children, section }: { children: ReactNode; section: string }) {
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     ref.current?.removeAttribute('open');
@@ -83,10 +74,8 @@ export function Kitchen({ accountMenu }: { accountMenu?: ReactNode }) {
     [filter, setFilter] = useState('active');
   const [pauseDialog, setPauseDialog] = useState(false),
     [pauseReason, setPauseReason] = useState('');
-  const [editing, setEditing] = useState<Product | null>(null),
-    [search, setSearch] = useState('');
-  const [deleting, setDeleting] = useState<Product | null>(null),
-    [menuNotice, setMenuNotice] = useState('');
+  const [search, setSearch] = useState('');
+  const [menuSearch, setMenuSearch] = useState('');
   const native = useNativeKitchen();
   const sound = useKitchenSound(native.native);
   const loadOrders = useCallback(
@@ -159,6 +148,27 @@ export function Kitchen({ accountMenu }: { accountMenu?: ReactNode }) {
       setBusy(false);
     }
   }
+  async function toggleOption(product: Product, optionId: string, available: boolean) {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api(
+        '/kitchen/products/' +
+          product.id +
+          '/options/' +
+          encodeURIComponent(optionId) +
+          '/availability',
+        { method: 'PATCH', body: json({ available }) },
+      );
+      menu.refresh();
+    } catch (e) {
+      setError(errorMessage(e));
+      if (e instanceof ApiError && e.status === 401) expired();
+    } finally {
+      setBusy(false);
+    }
+  }
   const orders = queue.data ?? [],
     active = orders.filter((o) => o.status !== 'completed' && o.status !== 'cancelled');
   const overdue = active.filter(
@@ -166,9 +176,7 @@ export function Kitchen({ accountMenu }: { accountMenu?: ReactNode }) {
   ).length;
   const visible = (filter === 'active' ? active : orders.filter((o) => o.status === filter))
     .filter((o) =>
-      (o.number + ' ' + o.name)
-        .toLocaleLowerCase('ru')
-        .includes(search.toLocaleLowerCase('ru')),
+      (o.number + ' ' + o.name).toLocaleLowerCase('ru').includes(search.toLocaleLowerCase('ru')),
     )
     .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
   const newOrders = orders.filter((o) => o.status === 'new').length;
@@ -224,7 +232,7 @@ export function Kitchen({ accountMenu }: { accountMenu?: ReactNode }) {
             onChange={(e) => setTab(e.target.value)}
           >
             <option value="orders">Заказы · {active.length}</option>
-            <option value="menu">Меню</option>
+            <option value="menu">Стоп-лист</option>
             <option value="settings">Настройки</option>
           </select>
           <KitchenControls section={tab}>
@@ -245,10 +253,7 @@ export function Kitchen({ accountMenu }: { accountMenu?: ReactNode }) {
               Проверить звук
             </button>
             {native.native && (
-              <button
-                className="button secondary"
-                onClick={() => nativeKitchenAction('settings')}
-              >
+              <button className="button secondary" onClick={() => nativeKitchenAction('settings')}>
                 Громкость и разрешения
               </button>
             )}
@@ -300,9 +305,7 @@ export function Kitchen({ accountMenu }: { accountMenu?: ReactNode }) {
           <span
             className="kitchen-connection"
             title={
-              queue.lastUpdated
-                ? 'Обновлено ' + clock(queue.lastUpdated.toISOString())
-                : undefined
+              queue.lastUpdated ? 'Обновлено ' + clock(queue.lastUpdated.toISOString()) : undefined
             }
           >
             {queue.error ? 'Нет связи' : queue.lastUpdated ? 'На связи' : 'Подключение…'}
@@ -332,9 +335,7 @@ export function Kitchen({ accountMenu }: { accountMenu?: ReactNode }) {
           Оповещения остановлены на этом устройстве. Новые заказы продолжают поступать.
         </Notice>
       )}
-      {native.native && native.state.error && (
-        <Notice kind="warning">{native.state.error}</Notice>
-      )}
+      {native.native && native.state.error && <Notice kind="warning">{native.state.error}</Notice>}
       {health.heartbeatError && (
         <Notice kind="warning">
           Не удалось передать состояние устройства владельцу. Проверьте связь.
@@ -374,10 +375,7 @@ export function Kitchen({ accountMenu }: { accountMenu?: ReactNode }) {
               {[
                 ['active', 'В работе · ' + active.length],
                 ['new', 'Новые · ' + newOrders],
-                [
-                  'preparing',
-                  'Готовим · ' + orders.filter((o) => o.status === 'preparing').length,
-                ],
+                ['preparing', 'Готовим · ' + orders.filter((o) => o.status === 'preparing').length],
                 ['ready', 'К выдаче · ' + orders.filter((o) => o.status === 'ready').length],
                 ['completed', 'Выданы'],
                 ['cancelled', 'Отменены'],
@@ -406,12 +404,7 @@ export function Kitchen({ accountMenu }: { accountMenu?: ReactNode }) {
               orders={visible}
               board={filter === 'active'}
               renderOrder={(order) => (
-                <OrderCard
-                  key={order.id}
-                  order={order}
-                  reload={queue.refresh}
-                  expired={expired}
-                />
+                <OrderCard key={order.id} order={order} reload={queue.refresh} expired={expired} />
               )}
             />
           )}
@@ -419,117 +412,81 @@ export function Kitchen({ accountMenu }: { accountMenu?: ReactNode }) {
       )}
       {tab === 'menu' && (
         <>
+          <div className="section-top">
+            <h2 id="kitchen-menu-heading">Стоп-лист</h2>
+            {user?.owner && (
+              <Link className="button secondary" to="/owner/menu">
+                Общее меню
+              </Link>
+            )}
+          </div>
+          <p className="muted">
+            Цены и состав едины для бизнеса. Здесь меняется только доступность в этой точке.
+          </p>
+          <label>
+            Найти товар
+            <input
+              type="search"
+              value={menuSearch}
+              onChange={(e) => setMenuSearch(e.target.value)}
+            />
+          </label>
           <ToppingsPanel products={menu.data?.products ?? []} saved={menu.refresh} />
-          {deleting && (
-            <DeleteProductDialog
-              product={deleting}
-              close={() => setDeleting(null)}
-              expired={expired}
-              deleted={(alreadyRemoved) => {
-                setMenuNotice(
-                  alreadyRemoved
-                    ? `«${deleting.name}» уже отсутствует в меню.`
-                    : `«${deleting.name}» удалён из меню.`,
-                );
-                setDeleting(null);
-                menu.refresh();
-              }}
-            />
-          )}
-          {editing ? (
-            <ProductEditor
-              key={editing.id}
-              product={editing}
-              expired={expired}
-              done={() => {
-                setEditing(null);
-                menu.refresh();
-              }}
-            />
-          ) : (
-            <>
-              <div className="section-top">
-                <h2 id="kitchen-menu-heading" tabIndex={-1}>
-                  Ваше меню
-                </h2>
-                {role !== 'worker' && (
-                  <button
-                    className="button small"
-                    onClick={() =>
-                      setEditing({
-                        id: 0,
-                        name: '',
-                        description: '',
-                        price: 290,
-                        image: '/images/classic.jpg',
-                        weight: '',
-                        category: 'Шаверма',
-                        available: true,
-                        sort_order: (menu.data?.products.length ?? 0) + 1,
-                        ingredients: '',
-                        allergens: '',
-                        options: [],
-                      })
-                    }
-                  >
-                    <Plus size={18} /> Добавить товар
-                  </button>
-                )}
-              </div>
-              {menuNotice && <Notice kind="success">{menuNotice}</Notice>}
-              {menu.data?.products.length === 0 && <p className="muted">Меню пока пусто.</p>}
-              <div className="staff-products">
-                {menu.data?.products.map((p) => (
-                  <div className="panel staff-product" key={p.id}>
-                    <FoodImage src={p.image} alt={p.name} />
-                    <div>
-                      <h3>{p.name}</h3>
-                      <b>{rub(p.price)}</b>
-                      <button
-                        className={
-                          'availability-toggle ' +
-                          (p.available ? 'available-label' : 'text-error')
-                        }
-                        type="button"
-                        role="switch"
-                        aria-checked={p.available}
-                        aria-label={'В продаже: ' + p.name}
-                        disabled={busy}
-                        onClick={() => void toggleProduct(p)}
-                      >
-                        <span className="toggle-track">
-                          <i />
-                        </span>
-                        {p.available ? 'В продаже' : 'Недоступен'}
-                      </button>
-                    </div>
-                    {role !== 'worker' && !p.topping_id && (
-                      <div className="staff-product-actions">
-                        <button
-                          className="button secondary small"
-                          disabled={busy}
-                          onClick={() => setEditing(p)}
-                        >
-                          Изменить
-                        </button>
-                        <button
-                          type="button"
-                          className="button secondary small product-delete"
-                          aria-label={'Удалить товар ' + p.name}
-                          disabled={busy}
-                          onClick={() => {
-                            setMenuNotice('');
-                            setDeleting(p);
-                          }}
-                        >
-                          <Trash2 size={16} aria-hidden="true" /> Удалить
-                        </button>
-                      </div>
+          <div className="staff-products">
+            {menu.data?.products
+              .filter((p) =>
+                (p.name + ' ' + p.category)
+                  .toLocaleLowerCase('ru')
+                  .includes(menuSearch.toLocaleLowerCase('ru')),
+              )
+              .map((p) => (
+                <div className="panel staff-product" key={p.id}>
+                  <FoodImage src={p.image} alt={p.name} />
+                  <div>
+                    <h3>{p.name}</h3>
+                    <b>{rub(p.price)}</b>
+                    <button
+                      className={
+                        'availability-toggle ' + (p.available ? 'available-label' : 'text-error')
+                      }
+                      type="button"
+                      role="switch"
+                      aria-checked={p.available}
+                      aria-label={'В продаже: ' + p.name}
+                      disabled={busy}
+                      onClick={() => void toggleProduct(p)}
+                    >
+                      <span className="toggle-track">
+                        <i />
+                      </span>
+                      {p.available ? 'В продаже' : 'Недоступен'}
+                    </button>
+                    {p.options.some((o) => !o.topping_id) && (
+                      <details>
+                        <summary>Дополнения</summary>
+                        {p.options
+                          .filter((o) => !o.topping_id)
+                          .map((o) => (
+                            <button
+                              key={o.id}
+                              className="button secondary small"
+                              role="switch"
+                              aria-checked={o.available !== false}
+                              aria-label={'Доступность: ' + o.label + ' · ' + p.name}
+                              disabled={busy}
+                              onClick={() => void toggleOption(p, o.id, o.available === false)}
+                            >
+                              {o.label} · {o.available === false ? 'Недоступно' : 'В продаже'}
+                            </button>
+                          ))}
+                      </details>
                     )}
                   </div>
-                ))}
-              </div>
-            </>
+                </div>
+              ))}
+          </div>
+          {menu.data?.products.length === 0 && (
+            <p className="muted">Меню пока пусто. Его добавит владелец.</p>
           )}
         </>
       )}

@@ -2,6 +2,44 @@
 
 The repository contains a reviewed initial catalogue; the running database contains the shop's current menu. They are different sources with different purposes.
 
+## Current business-wide catalogue
+
+The owner's printed menu is the approved live item list: [config/menu-pickup.json](../config/menu-pickup.json), with **20 dishes and three drink entries**. It has one **Клаб-сэндвич** with a required chicken/egg choice, one **Кесадилья**, the nine printed extras and the poster's prices. Soups use the stated 300 ml portion. Matching Eats photos/compositions are retained; drink brands, portions and recipes remain unspecified. The 21-item Eats file below is source material, not a second live menu.
+
+To reconcile an existing migrated business to this exact list, use the explicit replacement mode. It removes unlisted dishes and duplicate versions across all stores, clears resolved review flags, retains a matching local offer/stock state where possible, and preserves receipts/retries. It does **not** deploy or run automatically. Preview first and back up before applying:
+
+```powershell
+docker compose -f compose.yaml -f compose.vite.yaml -f compose.privacy.yaml cp config/menu-pickup.json api:/tmp/pickup-menu.json
+docker compose -f compose.yaml -f compose.vite.yaml -f compose.privacy.yaml exec -T api catalog-import -store 1 -file /tmp/pickup-menu.json -mode poster
+docker compose -f compose.yaml -f compose.vite.yaml -f compose.privacy.yaml exec -T api catalog-import -store 1 -file /tmp/pickup-menu.json -mode poster -apply
+```
+
+For a hosted target, with its `DATABASE_URL` set securely, run from `backend/`: `go run ./cmd/catalog-import -store 1 -file ../config/menu-pickup.json -mode poster`, then repeat with `-apply` after review and backup. Identical repeated replacements are no-ops. Full historical Eats imports are refused once the poster is adopted, preventing old versions from returning. New drinks start unavailable until enabled locally; no standalone topping prices/portions are inferred from extra prices.
+
+After migration `011_business_catalog.sql`, owners manage **Общее меню** at `/owner/menu`. Prices, content and topping assignments are shared across stores; kitchens and managers manage local **Стоп-лист** availability only. Existing store product IDs and purchased snapshots remain intact. New offers start unavailable at every store. The initial migration retains conflicting old versions for review; the explicit poster reconciliation above resolves those conflicts and removes unlisted versions. The menu-copy action is retired.
+
+The following Eats import instructions describe the earlier source-import stage, before adoption of the poster. For the current approved list, use `-mode poster` above. The Go importer matches source identities in an explicitly selected store and updates the business catalogue transactionally. Preview performs the same checks and rolls back; `-apply` commits. Identical applied snapshots are no-ops and preserve subsequent owner edits. Photos must be deployed separately.
+
+For the **local Docker API**, from the repository root (include your usual Compose overrides):
+
+```powershell
+docker compose -f compose.yaml -f compose.vite.yaml -f compose.privacy.yaml cp config/menu-yandex-eats.json api:/tmp/reviewed-menu.json
+docker compose -f compose.yaml -f compose.vite.yaml -f compose.privacy.yaml exec -T api catalog-import -store 1 -file /tmp/reviewed-menu.json
+# After reviewing the preview and backing up:
+docker compose -f compose.yaml -f compose.vite.yaml -f compose.privacy.yaml exec -T api catalog-import -store 1 -file /tmp/reviewed-menu.json -apply
+```
+
+For a hosted database, run from `backend/` with `DATABASE_URL` explicitly set to the intended target in your terminal (never paste it into chat):
+
+```powershell
+go run ./cmd/catalog-import -store 1 -file ../config/menu-yandex-eats.json
+go run ./cmd/catalog-import -store 1 -file ../config/menu-yandex-eats.json -apply
+```
+
+Apply migrations through `cmd/migrate` first, with traffic blocked during the upgrade. That command also initializes store offers from migrated masters; running raw migration SQL alone is insufficient. No import or production mutation happens automatically on a push.
+
+The SQL helpers below are **legacy, pre-011 tools**. Current generated SQL refuses a database with the central catalogue, preventing store-only changes from diverging from its masters. Use the owner editor or `catalog-import` instead.
+
 ## Yandex Eats menu (18 October 2026)
 
 [config/menu-yandex-eats.json](../config/menu-yandex-eats.json) contains 21 dishes, 21 locally hosted photos, four product categories, 19 nutrition panels and four modifier groups from the supplied Белорусская ул., 4 listing. The dynamic “Выбор пользователей” section is deduplicated. Nutrition uses the source's explicit **per 100 g** basis. Composition lists contain only ingredients explicitly named in each source description; these are not complete recipes or verified allergen declarations. Generic vegetables and unnamed sauces stay unspecified. Allergen fields remain for the shop to confirm. No standalone topping portions/prices were supplied. These options remain independent from the canonical standalone topping catalogue.
@@ -71,7 +109,7 @@ The dated snapshot helper refuses matches against canonical standalone topping o
 | Initial 19-item catalogue | `prepare-menu-import.mjs` | Manifest → reviewed SQL for explicit `STORE_ID` |
 | Copy the original 19-item catalogue/settings to a new environment | `prepare-shop-transfer.mjs` | Legacy snapshot only; use the Eats importer for the new menu |
 | Ongoing edits | Kitchen Menu/Settings | Edit the actual selected store directly |
-| Copy a menu within the business | Owner menu-copy action | Adds new unavailable products; no synchronization |
+| Edit all stores | Owner **Общее меню** | Shared content/prices with independent local availability; copying is retired |
 | Restore orders/accounts and all database data | Backup/restore procedure | Not a catalogue import |
 
 Preparation scripts do not write to a database. Running their generated SQL does.

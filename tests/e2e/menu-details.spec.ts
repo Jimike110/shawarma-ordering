@@ -32,12 +32,24 @@ test('nutrition and required sauce choices survive product editing and mobile ch
       },
     ],
   };
-  const created = await request.post('/api/staff/stores/1/products', {
+  const created = await request.post('/api/owner/menu/products', {
     headers: { Origin: origin },
     data: product,
   });
   expect(created.status()).toBe(200);
-  const saved = await created.json();
+  const master = await created.json();
+  const saved = (await (await request.get('/api/menu')).json()).products.find(
+    (p: any) => p.name === product.name,
+  );
+  expect(saved).toBeTruthy();
+  expect(
+    (
+      await request.patch('/api/staff/stores/1/products/' + saved.id + '/availability', {
+        headers: { Origin: origin },
+        data: { available: true },
+      })
+    ).ok(),
+  ).toBe(true);
   const adminContext = await browser.newContext({
     baseURL: origin,
     storageState: 'artifacts/e2e-owner-state.json',
@@ -76,10 +88,9 @@ test('nutrition and required sauce choices survive product editing and mobile ch
     await page.getByRole('button', { name: 'Оформить заказ' }).click();
     await expect(page.getByRole('button', { name: /Заказать ·/ })).toContainText('480');
     const admin = await adminContext.newPage();
-    await admin.goto('/staff/stores/1');
-    await admin.getByLabel('Раздел кухни', { exact: true }).selectOption('menu');
+    await admin.goto('/owner/menu');
     await admin
-      .locator('.staff-product')
+      .locator('.owner-catalog-row')
       .filter({ hasText: product.name })
       .getByRole('button', { name: 'Изменить' })
       .click();
@@ -94,7 +105,7 @@ test('nutrition and required sauce choices survive product editing and mobile ch
     expect(after.option_groups).toEqual(product.option_groups);
   } finally {
     await adminContext.close();
-    const removed = await request.delete('/api/staff/stores/1/products/' + saved.id, {
+    const removed = await request.delete('/api/owner/menu/products/' + master.id, {
       headers: { Origin: origin },
     });
     expect(removed.status()).toBe(200);
