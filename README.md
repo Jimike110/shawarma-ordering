@@ -55,7 +55,7 @@ Open:
 - Staff login: <http://localhost:5173/kitchen>
 - Health check: <http://localhost:5173/api/health>
 
-The health endpoint should return `{"status":"ok"}`. A fresh database contains three demonstration products and an original store with ID `1`. It does not automatically load the 19-item shop catalogue.
+The health endpoint should return `{"status":"ok"}`. A fresh database contains three demonstration products and an original store with ID `1`. Shop catalogues require an explicit import.
 
 **New ordering is initially blocked until privacy documents are configured and published.** This is intentional, not an installation failure.
 
@@ -76,7 +76,7 @@ Sign in at `/kitchen`; an owner is directed to the owner workspace. Passwords ar
 1. Open **Точки** (Stores), choose the original store and review its name, address, menu, prices and opening hours.
 2. Open **Персональные данные** (Personal data) from the account menu or sidebar. Follow [privacy setup](docs/PRIVACY_OPERATIONS.md#configure-and-publish-documents). Publishing requires the actual operator's approved details and recent owner password confirmation.
 3. Create individual staff accounts and assign each a role at the relevant stores.
-4. For the supplied Я@Ша catalogue, follow the [explicit import procedure](docs/MENU_SOURCE.md#import-the-bundled-catalogue). Do not assume that copying images also populates the database.
+4. For the supplied Я@Ша catalogue, follow the [explicit import procedure](docs/MENU_SOURCE.md). Do not assume that copying images also populates the database.
 
 Use fictional operator details only in an isolated demonstration or test environment. Publication of documents does not make foreign hosting suitable for a real-data launch.
 
@@ -120,7 +120,7 @@ Not implemented: delivery, online payments, customer accounts, loyalty, financia
 
 The supplied reference shop is **Я@Ша**, at **Белорусская ул., 4, Санкт-Петербург**. The initial configuration file still uses **Я люблю шаверму** and **09:00–22:00**. Treat it as historical setup material: the store's saved settings determine current name, hours and availability.
 
-The bundled menu is a **2026-10-10 snapshot of 19 items** from the selected Yandex listing. Check current prices and availability with the shop. Do not invent ingredients, allergens or contact details. See [menu provenance](docs/MENU_SOURCE.md).
+The bundled **2026-10-18 Yandex Eats snapshot has 21 dishes**, local photos, explicit modifier-selection rules and nutrition where supplied. Its repeatable importer is separate from application schema migrations. The earlier 19-item Maps snapshot remains for legacy matching. Confirm pickup prices and availability with the shop; do not invent ingredients, allergens or contact details. See [menu provenance and import instructions](docs/MENU_SOURCE.md).
 
 ## Documentation scope
 

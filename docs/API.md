@@ -41,6 +41,8 @@ For recent-password confirmation, POST `{"password":"…"}` to `/api/auth/reauth
 
 A menu response includes `products`, `settings`, `store`, `accepting_orders`, `intake_message`, `estimated_minutes` and `privacy_ready`. Cooking time is the store's configured `settings.prep_minutes`; `estimated_minutes` mirrors it for compatibility, with no queue-based adjustments. New orders use this duration for their initial promised ready time. Existing order deadlines and explicit staff ETA changes are preserved. Use server intake fields rather than recomputing them from browser time.
 
+Products additionally expose nullable `nutrition` (`basis`: `100g`, `100ml` or `portion`; nullable numeric `calories`, `proteins`, `fats`, `carbohydrates`) and `option_groups` (`id`, `name`, `min_selected`, `max_selected`, `option_ids`). Groups reference the existing flat `options` IDs; checkout payloads remain unchanged. Missing required choices, excessive choices and unavailable options are rejected before a new order is priced. Accepted identical retries still return their original snapshots. Ungrouped options remain optional; canonical topping options are managed separately and cannot be assigned to these legacy-option groups.
+
 Store responses may contain multiple `intake_blockers`: `archived`, `unpublished`, `privacy_unpublished`, `owner_stopped`, `paused`, `outside_hours`. Do not assume lifting one clears all others.
 
 ### Checkout

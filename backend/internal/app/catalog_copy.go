@@ -95,7 +95,7 @@ func (a *API) copyMenu(w http.ResponseWriter, r *http.Request) {
 		p.Options = legacy
 		p.ToppingID = 0
 		options, _ := json.Marshal(p.Options)
-		e = tx.QueryRowContext(r.Context(), "INSERT INTO products(name,description,price,image,weight,category,available,sort_order,ingredients,allergens,options,store_id) VALUES($1,$2,$3,$4,$5,$6,false,$7,$8,$9,$10,$11) RETURNING id", p.Name, p.Description, p.Price, p.Image, p.Weight, p.Category, p.SortOrder, p.Ingredients, p.Allergens, options, in.Destination).Scan(&p.ID)
+		e = tx.QueryRowContext(r.Context(), "INSERT INTO products(name,description,price,image,weight,category,available,sort_order,ingredients,allergens,options,store_id,nutrition,option_groups) VALUES($1,$2,$3,$4,$5,$6,false,$7,$8,$9,$10,$11,$12,$13) RETURNING id", p.Name, p.Description, p.Price, p.Image, p.Weight, p.Category, p.SortOrder, p.Ingredients, p.Allergens, options, in.Destination, nutritionJSON(p.Nutrition), mustJSON(p.OptionGroups)).Scan(&p.ID)
 		if e != nil {
 			fail(w, e)
 			return

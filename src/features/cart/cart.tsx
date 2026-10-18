@@ -1,14 +1,14 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { telegramClosingConfirmation } from '@/features/telegram/telegram';
 import { type CartLine, type Product } from '@/shared/api/types';
+import { selectionIssue } from '@/shared/lib/productOptions';
 
 export const MAX_ITEMS = 50;
 
 export const lineKey = (line: CartLine) =>
   line.product_id + ':' + [...(line.options ?? [])].sort().join(',');
 
-export const cartCount = (lines: CartLine[]) =>
-  lines.reduce((sum, line) => sum + line.quantity, 0);
+export const cartCount = (lines: CartLine[]) => lines.reduce((sum, line) => sum + line.quantity, 0);
 
 export function readCart(storeId = 1): CartLine[] {
   try {
@@ -73,12 +73,7 @@ export function unitPrice(line: CartLine, product?: Product) {
 
 export function invalidLine(line: CartLine, products: Product[]) {
   const product = products.find((p) => p.id === line.product_id);
-  return (
-    !product?.available ||
-    (line.options ?? []).some(
-      (id) => !product.options?.some((o) => o.id === id && o.available !== false),
-    )
-  );
+  return !product?.available || !!selectionIssue(product, line.options);
 }
 
 export function optionLabels(line: CartLine, product?: Product) {
@@ -108,13 +103,7 @@ interface CartValue {
 
 const CartContext = createContext<CartValue | null>(null);
 
-export function CartProvider({
-  children,
-  storeId = 1,
-}: {
-  children: ReactNode;
-  storeId?: number;
-}) {
+export function CartProvider({ children, storeId = 1 }: { children: ReactNode; storeId?: number }) {
   const [lines, setLines] = useState<CartLine[]>(() => readCart(storeId));
   useEffect(() => {
     telegramClosingConfirmation(lines.length > 0);

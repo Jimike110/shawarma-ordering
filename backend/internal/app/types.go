@@ -12,19 +12,35 @@ import (
 )
 
 type Product struct {
-	ToppingID   int64           `json:"topping_id,omitempty"`
-	ID          int64           `json:"id"`
-	Name        string          `json:"name"`
-	Description string          `json:"description"`
-	Price       int             `json:"price"`
-	Image       string          `json:"image"`
-	Weight      string          `json:"weight"`
-	Category    string          `json:"category"`
-	Available   bool            `json:"available"`
-	SortOrder   int             `json:"sort_order"`
-	Ingredients string          `json:"ingredients"`
-	Allergens   string          `json:"allergens"`
-	Options     []ProductOption `json:"options"`
+	ToppingID    int64                `json:"topping_id,omitempty"`
+	ID           int64                `json:"id"`
+	Name         string               `json:"name"`
+	Description  string               `json:"description"`
+	Price        int                  `json:"price"`
+	Image        string               `json:"image"`
+	Weight       string               `json:"weight"`
+	Category     string               `json:"category"`
+	Available    bool                 `json:"available"`
+	SortOrder    int                  `json:"sort_order"`
+	Ingredients  string               `json:"ingredients"`
+	Allergens    string               `json:"allergens"`
+	Options      []ProductOption      `json:"options"`
+	Nutrition    *Nutrition           `json:"nutrition"`
+	OptionGroups []ProductOptionGroup `json:"option_groups"`
+}
+type Nutrition struct {
+	Basis         string   `json:"basis"`
+	Calories      *float64 `json:"calories"`
+	Proteins      *float64 `json:"proteins"`
+	Fats          *float64 `json:"fats"`
+	Carbohydrates *float64 `json:"carbohydrates"`
+}
+type ProductOptionGroup struct {
+	ID          string   `json:"id"`
+	Name        string   `json:"name"`
+	MinSelected int      `json:"min_selected"`
+	MaxSelected int      `json:"max_selected"`
+	OptionIDs   []string `json:"option_ids"`
 }
 type ProductOption struct {
 	Portion   string `json:"portion,omitempty"`
@@ -208,7 +224,7 @@ func (p *Product) Validate() error {
 	if p.Options == nil {
 		p.Options = []ProductOption{}
 	}
-	return nil
+	return p.validateDetails()
 }
 func (s Settings) Validate() error {
 	if (s.Latitude == nil) != (s.Longitude == nil) {

@@ -19,6 +19,9 @@ import { ShopInfo } from '@/features/locations/ShopInfo';
 import { useSavedOrders } from '@/features/orders/useSavedOrders';
 import { rub } from '@/shared/lib/format';
 import { type Product } from '@/shared/api/types';
+import { selectionIssue } from '@/shared/lib/productOptions';
+import { ProductOptions } from './ProductOptions';
+import { NutritionInfo } from './NutritionInfo';
 
 export function Shop() {
   const shopPath = useShopPath();
@@ -75,16 +78,13 @@ export function Shop() {
         .includes(query.toLocaleLowerCase('ru')),
   );
   const detailProduct = menu.products.find((p) => p.id === selected?.id);
-  const detailLine = detailProduct
-    ? { product_id: detailProduct.id, quantity: 1, options }
-    : null;
+  const detailLine = detailProduct ? { product_id: detailProduct.id, quantity: 1, options } : null;
   const detailQty = detailLine
     ? (lines.find((l) => lineKey(l) === lineKey(detailLine))?.quantity ?? 0)
     : 0;
   const capacity = Math.min(20 - detailQty, remaining);
-  const invalidOptions = options.some(
-    (id) => !detailProduct?.options?.some((o) => o.id === id && o.available !== false),
-  );
+  const optionIssue = detailProduct ? selectionIssue(detailProduct, options) : '';
+  const invalidOptions = !!optionIssue;
   function showDetails(product: Product) {
     setSelected(product);
     setOptions([]);
@@ -92,6 +92,10 @@ export function Shop() {
     details.current?.showModal();
   }
   function add(product: Product, selectedOptions: string[] = [], quantity = 1) {
+    if (selectionIssue(product, selectedOptions)) {
+      showDetails(product);
+      return;
+    }
     const line = { product_id: product.id, quantity: 1, options: selectedOptions };
     const current = lines.find((l) => lineKey(l) === lineKey(line))?.quantity ?? 0;
     setQuantity(product.id, current + quantity, selectedOptions);
@@ -179,9 +183,7 @@ export function Shop() {
               )}
             </section>
             {!accepting && (
-              <Notice kind="warning">
-                {menu.intake_message || menu.settings.pause_message}
-              </Notice>
+              <Notice kind="warning">{menu.intake_message || menu.settings.pause_message}</Notice>
             )}
             <section id="menu" className="menu-section">
               <div className="section-top">
@@ -244,8 +246,7 @@ export function Shop() {
               <div className="product-grid">
                 {products.map((p) => {
                   const qty =
-                    lines.find((l) => l.product_id === p.id && !l.options?.length)?.quantity ??
-                    0;
+                    lines.find((l) => l.product_id === p.id && !l.options?.length)?.quantity ?? 0;
                   return (
                     <article
                       className={'product-card ' + (!p.available ? 'unavailable' : '')}
@@ -286,10 +287,7 @@ export function Shop() {
                               className="add-button"
                               aria-label={'В корзину: ' + p.name}
                               disabled={
-                                !p.available ||
-                                !accepting ||
-                                remaining === 0 ||
-                                lines.length >= 30
+                                !p.available || !accepting || remaining === 0 || lines.length >= 30
                               }
                               onClick={() => add(p)}
                             >
@@ -311,8 +309,7 @@ export function Shop() {
               </div>
               <ShopInfo settings={menu.settings} />
               <p className="fine-print">
-                Назовите номер заказа и оплатите на месте. Сообщим о готовности на странице
-                заказа.
+                Назовите номер заказа и оплатите на месте. Сообщим о готовности на странице заказа.
               </p>
             </section>
           </div>
@@ -404,37 +401,15 @@ export function Shop() {
                 </span>
                 <h2 id="product-detail-title">{detailProduct.name}</h2>
                 <p className="detail-description">{detailProduct.description}</p>
-                {!!detailProduct.options?.length && (
-                  <fieldset className="product-options">
-                    <legend>Добавить или изменить</legend>
-                    {detailProduct.options.map((o) => (
-                      <label
-                        key={o.id}
-                        className={options.includes(o.id) ? 'option-selected' : ''}
-                      >
-                        <input
-                          type="checkbox"
-                          disabled={o.available === false && !options.includes(o.id)}
-                          checked={options.includes(o.id)}
-                          onChange={(e) => {
-                            setOptions(
-                              e.target.checked
-                                ? [...options, o.id]
-                                : options.filter((id) => id !== o.id),
-                            );
-                            setDetailCount(1);
-                          }}
-                        />
-                        <span>
-                          {o.label}
-                          {o.portion ? ` · ${o.portion}` : ''}
-                          {o.available === false ? ' · Недоступно' : ''}
-                        </span>
-                        <b>{o.price ? '+' + rub(o.price) : '0 ₽'}</b>
-                      </label>
-                    ))}
-                  </fieldset>
-                )}
+                <NutritionInfo value={detailProduct.nutrition} />
+                <ProductOptions
+                  product={detailProduct}
+                  selected={options}
+                  onChange={(ids) => {
+                    setOptions(ids);
+                    setDetailCount(1);
+                  }}
+                />
                 <details className="composition">
                   <summary>Состав и аллергены</summary>
                   <p>
@@ -446,7 +421,7 @@ export function Shop() {
                     {detailProduct.allergens || 'Уточните у сотрудников перед заказом.'}
                   </p>
                 </details>
-                {invalidOptions && <Notice>Опции изменились. Выберите их заново.</Notice>}
+                {invalidOptions && <Notice kind="warning">{optionIssue}</Notice>}
                 {!accepting && (
                   <Notice kind="warning">
                     {menu.intake_message || menu.settings.pause_message}

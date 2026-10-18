@@ -2,7 +2,46 @@
 
 The repository contains a reviewed initial catalogue; the running database contains the shop's current menu. They are different sources with different purposes.
 
-## Bundled shop snapshot
+## Yandex Eats menu (18 October 2026)
+
+[config/menu-yandex-eats.json](../config/menu-yandex-eats.json) contains 21 dishes, 21 locally hosted photos, four product categories, 19 nutrition panels and four modifier groups from the supplied Белорусская ул., 4 listing. The dynamic “Выбор пользователей” section is deduplicated. Nutrition uses the source's explicit **per 100 g** basis. Composition lists contain only ingredients explicitly named in each source description; these are not complete recipes or verified allergen declarations. Generic vegetables and unnamed sauces stay unspecified. Allergen fields remain for the shop to confirm. No standalone topping portions/prices were supplied. These options remain independent from the canonical standalone topping catalogue.
+
+Descriptions/photos/nutrition/options come from Yandex Eats; **dish and topping prices follow the owner's printed pickup-menu poster supplied on 18 October 2026**. The 380 ₽ club-sandwich price applies to both egg/chicken variants; the 420 ₽ quesadilla price applies to the current pepperoni dish and the unavailable old generic dish. Drinks shown on the poster are not added by this import. Unlisted free sauces, jalapeños and red onion keep their existing zero surcharge. Availability of matched products, shop settings, unrelated products/options and historical receipts are preserved. Seventeen explicit legacy-image matches retain product IDs. The old generic Кесадилья and Клаб-сэндвич remain unavailable; the new pepperoni/egg/chicken dishes have separate identities. Identical repeated imports are no-ops, preserving subsequent staff edits. This is an explicit snapshot import, not live synchronization.
+
+From the repository root, generate SQL for the **intended target store** (example: store 1):
+
+```powershell
+docker compose -f compose.yaml -f compose.tools.yaml run --rm --no-deps -e STORE_ID=1 frontend-tools node scripts/prepare-yandex-menu-import.mjs
+```
+
+The command verifies every bundled photo and writes ignored `artifacts/import-yandex-menu.sql`; it does not connect to a database. Back up and rehearse first. Apply application migrations, including `010_menu_details.sql`, before running the generated SQL. Deploy matching frontend/backend and the bundled `public/images/menu/yandex-eats/` assets before exposing the imported menu. The SQL is a single transaction-compatible `DO` statement suitable for the target database's SQL editor or `psql -v ON_ERROR_STOP=1 -f ...`.
+
+For an explicitly selected local Docker database only:
+
+```powershell
+docker compose -f compose.yaml cp artifacts/import-yandex-menu.sql db:/tmp/import-yandex-menu.sql
+docker compose -f compose.yaml exec -T db psql -v ON_ERROR_STOP=1 -U shawarma -d shawarma -f /tmp/import-yandex-menu.sql
+```
+
+For Netlify/Neon, follow [the release and migration sequence](DEPLOYMENT.md#safe-upgrade-sequence) and run the reviewed SQL against the intended direct database connection. No imported documents, accounts, privacy settings or orders are transferred. Subsequent content edits belong in the selected store's menu editor; amend/review the manifest deliberately for a new snapshot.
+
+If the 21 dishes are already imported, update prices without replacing other menu content:
+
+```powershell
+docker compose -f compose.yaml -f compose.tools.yaml run --rm --no-deps -e STORE_ID=1 frontend-tools node scripts/prepare-yandex-menu-import.mjs --prices-only
+```
+
+Review and apply `artifacts/import-yandex-prices.sql` to that store's database. It updates dish prices and matching existing option surcharges, retains option IDs/availability/rules, and updates the two retained old dishes' displayed prices. A missing/ambiguous dish aborts the transaction. Repeating an identical price update is a no-op; full imports and price updates have separate replay records.
+
+To fill missing compositions on an already imported menu without changing prices or other content:
+
+```powershell
+docker compose -f compose.yaml -f compose.tools.yaml run --rm --no-deps -e STORE_ID=1 frontend-tools node scripts/prepare-yandex-menu-import.mjs --ingredients-only
+```
+
+Review and apply `artifacts/import-yandex-ingredients.sql` to the intended database. It fills only blank composition fields, preserves staff-written compositions and allergens, and refuses missing or ambiguous source matches. It has its own replay record; repeating it preserves later staff edits. Full imports also fill blank compositions while retaining existing nonempty ones. No new schema migration is needed beyond `010_menu_details.sql`.
+
+## Original Maps snapshot (10 October 2026)
 
 | Fact | Value |
 | --- | --- |
@@ -28,13 +67,14 @@ The dated snapshot helper refuses matches against canonical standalone topping o
 
 | Need | Tool | Source/target behaviour |
 | --- | --- | --- |
+| Reviewed 21-item Eats menu | `prepare-yandex-menu-import.mjs` | Bundled menu/details/photos → repeatable SQL for explicit `STORE_ID` |
 | Initial 19-item catalogue | `prepare-menu-import.mjs` | Manifest → reviewed SQL for explicit `STORE_ID` |
-| Copy current original-store public data to a new environment | `prepare-shop-transfer.mjs` | Local legacy `/api/menu` → snapshot + SQL for explicit target `STORE_ID` |
+| Copy the original 19-item catalogue/settings to a new environment | `prepare-shop-transfer.mjs` | Legacy snapshot only; use the Eats importer for the new menu |
 | Ongoing edits | Kitchen Menu/Settings | Edit the actual selected store directly |
 | Copy a menu within the business | Owner menu-copy action | Adds new unavailable products; no synchronization |
 | Restore orders/accounts and all database data | Backup/restore procedure | Not a catalogue import |
 
-Neither preparation script writes to a database. Running its generated SQL does.
+Preparation scripts do not write to a database. Running their generated SQL does.
 
 ## Import the bundled catalogue
 

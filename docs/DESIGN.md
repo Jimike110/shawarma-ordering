@@ -48,6 +48,8 @@ Keep the selected address prominent through catalogue, basket and checkout. Swit
 
 Food cards use two columns on phones. Desktop can show a larger grid with a sticky basket. Search and category navigation must remain easy to reach for longer menus.
 
+Product details show nutrition only when supplied, with an explicit per-100-g, per-100-ml or per-portion basis; unknown values remain unknown. Preserve modifier group names and required/min/max selection rules. A quick-add action opens details when a required choice is missing. Single required choices use radio controls; optional/multiple choices use checkboxes. The backend validates the same rules without changing accepted checkout retries.
+
 ### Product details and basket
 
 Product details show the image, portion, price, optional extras, quantity and exact total. Expandable composition must not hide important uncertainty. Use a labelled dialog/sheet, reachable primary action, Escape handling and focus restoration.

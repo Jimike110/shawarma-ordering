@@ -1,0 +1,12 @@
+.product-options input[type='radio'] {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  flex: 0 0 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  accent-color: var(--orange);
+}

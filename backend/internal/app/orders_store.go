@@ -122,6 +122,9 @@ func (s *Store) CreateOrder(ctx context.Context, c Checkout, token string) (Orde
 		if !p.Available {
 			return Order{}, problem(409, "Товар «"+p.Name+"» временно недоступен.")
 		}
+		if e = p.validateSelection(line.Options); e != nil {
+			return Order{}, e
+		}
 		unitPrice := p.Price
 		options := []ProductOption{}
 		for _, selected := range line.Options {

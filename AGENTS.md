@@ -30,7 +30,7 @@ Read [architecture and placement rules](docs/ARCHITECTURE.md) before adding or m
 - Local development uses the base Compose file **plus `compose.vite.yaml`**. Go is not hot-reloaded.
 - Netlify/Go/Neon is the existing demonstration deployment, with a separate repository/site/database per business. Russian real-data production infrastructure remains an unresolved launch requirement. Do not silently substitute a host or deploy.
 
-The supplied shop is Я@Ша at Белорусская ул., 4, Saint Petersburg. Original brief: Я люблю шаверму, daily 11:00–22:00 Moscow time. Current database settings override historical setup files. The bundled 19-item Yandex menu is dated 2026-10-10. Never invent prices, phone numbers, ingredients or allergens; see [menu source](docs/MENU_SOURCE.md).
+The supplied shop is Я@Ша at Белорусская ул., 4, Saint Petersburg. Original brief: Я люблю шаверму, daily 11:00–22:00 Moscow time. Current database settings override historical setup files. The 21-item Eats snapshot (2026-10-18) has an explicit repeatable importer, with prices overridden by the owner's supplied pickup-menu poster; the old 19-item Maps snapshot remains for legacy matching. Nutrition has an explicit basis; required/min/max modifier rules must be checked on both client and server. Never invent prices, phone numbers, ingredients, allergens or standalone topping portions; see [menu source](docs/MENU_SOURCE.md).
 
 ## Before editing
 

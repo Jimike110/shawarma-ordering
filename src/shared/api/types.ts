@@ -12,6 +12,24 @@ export interface Product {
   ingredients: string;
   allergens: string;
   options: ProductOption[];
+  nutrition?: Nutrition | null;
+  option_groups?: ProductOptionGroup[];
+}
+
+export interface Nutrition {
+  basis: '100g' | '100ml' | 'portion';
+  calories: number | null;
+  proteins: number | null;
+  fats: number | null;
+  carbohydrates: number | null;
+}
+
+export interface ProductOptionGroup {
+  id: string;
+  name: string;
+  min_selected: number;
+  max_selected: number;
+  option_ids: string[];
 }
 
 export interface ProductOption {
@@ -73,12 +91,7 @@ export interface Store {
 }
 
 export type IntakeBlocker =
-  | 'archived'
-  | 'unpublished'
-  | 'privacy_unpublished'
-  | 'owner_stopped'
-  | 'paused'
-  | 'outside_hours';
+  'archived' | 'unpublished' | 'privacy_unpublished' | 'owner_stopped' | 'paused' | 'outside_hours';
 
 export interface StaffAccount {
   account_type?: 'person' | 'kitchen';

@@ -4,6 +4,7 @@ import { ApiError, errorMessage, json } from '@/shared/api/client';
 import { Notice } from '@/shared/ui/Feedback';
 import { randomKey } from '@/shared/lib/requestKey';
 import { type Product } from '@/shared/api/types';
+import { ProductDetailsEditor } from './ProductDetailsEditor';
 
 export function ProductEditor({
   product,
@@ -15,11 +16,13 @@ export function ProductEditor({
   expired: () => void;
 }) {
   const { request: api } = useStaffStore();
-  const [value, setValue] = useState({
+  const [value, setValue] = useState<Product>({
     ...product,
     ingredients: product.ingredients ?? '',
     allergens: product.allergens ?? '',
     options: product.options ?? [],
+    option_groups: product.option_groups ?? [],
+    nutrition: product.nutrition ?? null,
   });
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
@@ -179,9 +182,15 @@ export function ProductEditor({
                   className="remove-line"
                   type="button"
                   aria-label={'Удалить опцию ' + (option.label || index + 1)}
-                  onClick={() =>
-                    setValue({ ...value, options: value.options.filter((_, i) => i !== index) })
-                  }
+                  onClick={() => {
+                    if (
+                      value.option_groups?.some((group) => group.option_ids.includes(option.id))
+                    ) {
+                      setError('Сначала снимите ограничения группы, в которую входит эта опция.');
+                      return;
+                    }
+                    setValue({ ...value, options: value.options.filter((_, i) => i !== index) });
+                  }}
                 >
                   Удалить
                 </button>
@@ -205,6 +214,10 @@ export function ProductEditor({
             Добавить опцию
           </button>
         </fieldset>
+        <ProductDetailsEditor
+          value={value}
+          onChange={(patch) => setValue({ ...value, ...patch })}
+        />
         <label className="checkbox-label">
           <input
             type="checkbox"

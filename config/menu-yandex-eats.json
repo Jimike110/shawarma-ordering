@@ -1,0 +1,743 @@
+{
+  "source": "yandex-eats:shaverma_8c72f",
+  "source_url": "https://eda.yandex.ru/r/a_sa_restaurant?placeSlug=shaverma_8c72f",
+  "checked_on": "2026-10-18",
+  "source_title": "Я@Ша",
+  "source_address": "Российская Федерация, Санкт-Петербург, Белорусская улица, 4",
+  "price_basis": "Owner-supplied printed pickup menu, provided 2026-10-18; dishes and per-dish extras",
+  "products": [
+    {
+      "source_id": "3031538536",
+      "name": "Шаверма на тарелке",
+      "description": "Погрузитесь в мир ярких вкусов с нашей шавермой на тарелке — сочная куриная грудка, свежие овощи и пикантные маринады гармонично сочетаются в этом блюде. Хрустящая пита, морковь по-корейски, маринованная капуста и картофель фри добавляют текстуры, а перец халапеньо и соус шаверма — остроты и насыщенности. Попробуйте идеальное сочетание ингредиентов в нашей шаверме",
+      "price": 440,
+      "weight": "610 г",
+      "category": "Шаверма",
+      "sort_order": 1,
+      "image": "/images/menu/yandex-eats/3031538536.jpg",
+      "image_source": "https://eda.yandex.ru/images/17635794/48adefd9d27645a89384e25b700ae56e-1200x1200.jpeg",
+      "image_sha256": "8392c3773374324b5667da52e132d9dd6b588b59e9f4fff3ddcf479b7f46aaee",
+      "legacy_image": "/images/menu/shawarma-plate.jpg",
+      "nutrition": {
+        "basis": "100g",
+        "calories": 150,
+        "proteins": 6,
+        "fats": 9,
+        "carbohydrates": 11
+      },
+      "options": [
+        {
+          "id": "ye-31444809439",
+          "label": "Сыр",
+          "price": 80,
+          "available": true
+        },
+        {
+          "id": "ye-31444809442",
+          "label": "Курица жареная",
+          "price": 80,
+          "available": true
+        },
+        {
+          "id": "ye-31444809443",
+          "label": "Бекон",
+          "price": 100,
+          "available": true
+        },
+        {
+          "id": "ye-31444809440",
+          "label": "Сосиска",
+          "price": 100,
+          "available": true
+        },
+        {
+          "id": "ye-31444809438",
+          "label": "Яйцо",
+          "price": 80,
+          "available": true
+        },
+        {
+          "id": "ye-31444809447",
+          "label": "Пита",
+          "price": 80,
+          "available": true
+        },
+        {
+          "id": "ye-31444809444",
+          "label": "Огурец маринованный",
+          "price": 60,
+          "available": true
+        },
+        {
+          "id": "ye-31444809446",
+          "label": "Морковь по-корейски",
+          "price": 60,
+          "available": true
+        },
+        {
+          "id": "ye-31444809448",
+          "label": "Рыбное филе",
+          "price": 150,
+          "available": true
+        },
+        {
+          "id": "ye-31444809441",
+          "label": "Перец халапеньо",
+          "price": 0,
+          "available": true
+        },
+        {
+          "id": "ye-31444809445",
+          "label": "Лук красный",
+          "price": 0,
+          "available": true
+        }
+      ],
+      "option_groups": [
+        {
+          "id": "ye-2143729459",
+          "name": "Добавки",
+          "min_selected": 0,
+          "max_selected": 8,
+          "option_ids": [
+            "ye-31444809439",
+            "ye-31444809442",
+            "ye-31444809443",
+            "ye-31444809440",
+            "ye-31444809438",
+            "ye-31444809447",
+            "ye-31444809444",
+            "ye-31444809446",
+            "ye-31444809448",
+            "ye-31444809441",
+            "ye-31444809445"
+          ]
+        }
+      ],
+      "ingredients": "Куриная грудка, свежие овощи и маринады, пита, морковь по-корейски, маринованная капуста, картофель фри, перец халапеньо, соус шаверма."
+    },
+    {
+      "source_id": "3031538547",
+      "name": "Шаверма в Лаваше",
+      "description": "Сочный лаваш с начинкой из куриной грудки, огурца и томата. Соус шаверма добавляет пикантности. Блюдо сочетает хрустящие и мягкие текстуры, имеет насыщенный вкус",
+      "price": 380,
+      "weight": "425 г",
+      "category": "Шаверма",
+      "sort_order": 2,
+      "image": "/images/menu/yandex-eats/3031538547.jpg",
+      "image_source": "https://eda.yandex.ru/images/18644967/a0d5cd5b7b2b4a8fb9aa23b1f996dfd5-1200x1200.jpeg",
+      "image_sha256": "d33c16aeff6cc6746d6fb445f1eb812f4e396004acdf034405a84f176fe9de83",
+      "legacy_image": "/images/menu/lavash.jpg",
+      "nutrition": {
+        "basis": "100g",
+        "calories": 180,
+        "proteins": 9,
+        "fats": 8,
+        "carbohydrates": 17
+      },
+      "options": [
+        {
+          "id": "ye-31444809458",
+          "label": "Сыр",
+          "price": 80,
+          "available": true
+        },
+        {
+          "id": "ye-31444809461",
+          "label": "Курица жареная",
+          "price": 80,
+          "available": true
+        },
+        {
+          "id": "ye-31444809462",
+          "label": "Бекон",
+          "price": 100,
+          "available": true
+        },
+        {
+          "id": "ye-31444809459",
+          "label": "Сосиска",
+          "price": 100,
+          "available": true
+        },
+        {
+          "id": "ye-31444809457",
+          "label": "Яйцо",
+          "price": 80,
+          "available": true
+        },
+        {
+          "id": "ye-31444809463",
+          "label": "Огурец маринованный",
+          "price": 60,
+          "available": true
+        },
+        {
+          "id": "ye-31444809465",
+          "label": "Морковь по-корейски",
+          "price": 60,
+          "available": true
+        },
+        {
+          "id": "ye-31444809466",
+          "label": "Рыбное филе",
+          "price": 150,
+          "available": true
+        },
+        {
+          "id": "ye-31444809460",
+          "label": "Перец халапеньо",
+          "price": 0,
+          "available": true
+        },
+        {
+          "id": "ye-31444809464",
+          "label": "Лук красный",
+          "price": 0,
+          "available": true
+        }
+      ],
+      "option_groups": [
+        {
+          "id": "ye-2143729462",
+          "name": "Добавки",
+          "min_selected": 0,
+          "max_selected": 8,
+          "option_ids": [
+            "ye-31444809458",
+            "ye-31444809461",
+            "ye-31444809462",
+            "ye-31444809459",
+            "ye-31444809457",
+            "ye-31444809463",
+            "ye-31444809465",
+            "ye-31444809466",
+            "ye-31444809460",
+            "ye-31444809464"
+          ]
+        }
+      ],
+      "ingredients": "Лаваш, куриная грудка, огурец, томат, соус шаверма."
+    },
+    {
+      "source_id": "3031538537",
+      "name": "Шаверма в пите",
+      "description": "Шаверма в пите — аппетитное блюдо из категории шавермы. Сочная куриная грудка, хрустящие огурец и томат, мягкая пита и ароматный соус шаверма — идеальное сочетание для сытного перекуса. Попробуйте и оцените неповторимый вкус",
+      "price": 330,
+      "weight": "365 г",
+      "category": "Шаверма",
+      "sort_order": 3,
+      "image": "/images/menu/yandex-eats/3031538537.jpg",
+      "image_source": "https://eda.yandex.ru/images/17768400/11d73556060e4e2f9c249c529c380ea0-1200x1200.jpeg",
+      "image_sha256": "94241242aac3d3c2b63c520e1ea89040571b5c4b6ca2dbd994957e0a8ca3f1e6",
+      "legacy_image": "/images/menu/pita.jpg",
+      "nutrition": {
+        "basis": "100g",
+        "calories": 152,
+        "proteins": 10,
+        "fats": 7,
+        "carbohydrates": 11
+      },
+      "options": [
+        {
+          "id": "ye-31444809449",
+          "label": "Сыр",
+          "price": 80,
+          "available": true
+        },
+        {
+          "id": "ye-31444809451",
+          "label": "Огурец маринованный",
+          "price": 60,
+          "available": true
+        },
+        {
+          "id": "ye-31444809453",
+          "label": "Морковь по-корейски",
+          "price": 60,
+          "available": true
+        },
+        {
+          "id": "ye-31444809450",
+          "label": "Перец халапеньо",
+          "price": 0,
+          "available": true
+        },
+        {
+          "id": "ye-31444809452",
+          "label": "Лук красный",
+          "price": 0,
+          "available": true
+        }
+      ],
+      "option_groups": [
+        {
+          "id": "ye-2143729460",
+          "name": "Добавки",
+          "min_selected": 0,
+          "max_selected": 3,
+          "option_ids": [
+            "ye-31444809449",
+            "ye-31444809451",
+            "ye-31444809453",
+            "ye-31444809450",
+            "ye-31444809452"
+          ]
+        }
+      ],
+      "ingredients": "Пита, куриная грудка, огурец, томат, соус шаверма."
+    },
+    {
+      "source_id": "3031538532",
+      "name": "Шаверма сырная",
+      "description": "Сочный лаваш с начинкой из куриной грудки, огурца и томата. Сыр придаёт блюду нежность и тягучесть. Вкус дополняет фирменный соус шаверма.",
+      "price": 400,
+      "weight": "440 г",
+      "category": "Шаверма-Делишес",
+      "sort_order": 4,
+      "image": "/images/menu/yandex-eats/3031538532.jpg",
+      "image_source": "https://eda.yandex.ru/images/17752687/e5b676e951d041c280e25c37df0fffa2-1200x1200.jpeg",
+      "image_sha256": "74682ed197240e8eb1ae9f5d082fee9c6968c847eadacf871c496edfbb7e4bcb",
+      "legacy_image": "/images/menu/cheese.jpg",
+      "nutrition": {
+        "basis": "100g",
+        "calories": 213,
+        "proteins": 12,
+        "fats": 11,
+        "carbohydrates": 16
+      },
+      "options": [],
+      "option_groups": [],
+      "ingredients": "Лаваш, куриная грудка, огурец, томат, сыр, соус шаверма."
+    },
+    {
+      "source_id": "3031538545",
+      "name": "Шаверма Гавайская",
+      "description": "Погрузитесь в мир экзотических вкусов с шавермой из категории «Шаверма-Делишес»! Сочная куриная грудка, хрустящий картофель фри и сладкий ананас в сочетании с соусом карри и свежими томатами, завёрнутые в мягкий лаваш — это взрыв вкусов, который не оставит вас равнодушным. «Шаверма Гавайская» станет настоящим открытием для любителей необычных гастрономических сочетаний!",
+      "price": 400,
+      "weight": "510 г",
+      "category": "Шаверма-Делишес",
+      "sort_order": 5,
+      "image": "/images/menu/yandex-eats/3031538545.jpg",
+      "image_source": "https://eda.yandex.ru/images/18174674/31437fb9d9a34de6bff35cf543982f09-1200x1200.jpeg",
+      "image_sha256": "e265c6903b287d2818e4551a176e4c912baaa0729550457478d13a011f9124cb",
+      "legacy_image": "/images/menu/hawaiian.jpg",
+      "nutrition": {
+        "basis": "100g",
+        "calories": 201,
+        "proteins": 8,
+        "fats": 10,
+        "carbohydrates": 19
+      },
+      "options": [],
+      "option_groups": [],
+      "ingredients": "Лаваш, куриная грудка, картофель фри, ананас, соус карри, томаты."
+    },
+    {
+      "source_id": "3031538539",
+      "name": "Шаверма BBQ с беконом",
+      "description": "Сочный лаваш с начинкой из куриной грудки и хрустящего бекона. Освежающие огурец и томат добавляют блюду лёгкость, а соусы шаверма и BBQ — пикантность и дымный вкус. Шаверма BBQ с беконом — гармоничное сочетание текстур и ароматов.",
+      "price": 400,
+      "weight": "430 г",
+      "category": "Шаверма-Делишес",
+      "sort_order": 6,
+      "image": "/images/menu/yandex-eats/3031538539.jpg",
+      "image_source": "https://eda.yandex.ru/images/18155812/05f329843326442d9b3a5bff03ae17a1-1200x1200.jpeg",
+      "image_sha256": "6f8f4971daae7a018d3ee2f108e47a275383e5cd1127094b46fb9b9f102b7d8a",
+      "legacy_image": "/images/menu/bacon-bbq.jpg",
+      "nutrition": {
+        "basis": "100g",
+        "calories": 202,
+        "proteins": 10,
+        "fats": 9,
+        "carbohydrates": 19
+      },
+      "options": [],
+      "option_groups": [],
+      "ingredients": "Лаваш, куриная грудка, бекон, огурец, томат, соус шаверма, соус BBQ."
+    },
+    {
+      "source_id": "3031538534",
+      "name": "Шаверма по-деревенски",
+      "description": "Погрузитесь в атмосферу деревни с шавермой из категории «Шаверма-Делишес»: сочная куриная грудка, хрустящий лаваш, свежие и маринованные огурцы, спелые томаты и золотистый картофель фри гармонично сочетаются в этом блюде. Нежный соус шаверма добавит пикантности и объединит все ингредиенты в неповторимый вкусовой букет.",
+      "price": 400,
+      "weight": "490 г",
+      "category": "Шаверма-Делишес",
+      "sort_order": 7,
+      "image": "/images/menu/yandex-eats/3031538534.jpg",
+      "image_source": "https://eda.yandex.ru/images/17635794/84e7af4486c34f7ba34ccd85155e77a4-1200x1200.jpeg",
+      "image_sha256": "8a2e4f3cbfe60a27b6dc1cf80454214333f4fa207433dda48619831314239217",
+      "legacy_image": "/images/menu/country-style.jpg",
+      "nutrition": {
+        "basis": "100g",
+        "calories": 183,
+        "proteins": 9,
+        "fats": 9,
+        "carbohydrates": 17
+      },
+      "options": [],
+      "option_groups": [],
+      "ingredients": "Лаваш, куриная грудка, свежие и маринованные огурцы, томаты, картофель фри, соус шаверма."
+    },
+    {
+      "source_id": "3031538543",
+      "name": "Шаверма «Рыба-Фиш»",
+      "description": "Сочный лаваш с начинкой из нежного рыбного филе. Дополняют вкус хрустящие кусочки цукини, свежий салат айсберг и сочные томаты. Всё пропитано соусом клаб-сэндвич, который придаёт шаверме «Рыба-Фиш» особый аромат и пикантность.",
+      "price": 400,
+      "weight": "400 г",
+      "category": "Шаверма-Делишес",
+      "sort_order": 8,
+      "image": "/images/menu/yandex-eats/3031538543.jpg",
+      "image_source": "https://eda.yandex.ru/images/17773786/3176c2512476460b9667092e053fd375-1200x1200.jpeg",
+      "image_sha256": "2c765fa50e63a39a396b29a1fed54db25a6e4f16d05d486998494829409244e5",
+      "legacy_image": "/images/menu/fish-shawarma.jpg",
+      "nutrition": {
+        "basis": "100g",
+        "calories": 190,
+        "proteins": 8,
+        "fats": 9,
+        "carbohydrates": 19
+      },
+      "options": [],
+      "option_groups": [],
+      "ingredients": "Лаваш, рыбное филе, цукини, салат айсберг, томаты, соус клаб-сэндвич."
+    },
+    {
+      "source_id": "3031538542",
+      "name": "Шавер-дог",
+      "description": "Сосиска в лаваше с сочными кусочками огурца и томата. Дополнен соусом шаверма. Имеет насыщенный вкус с лёгкой пикантностью — шавер-дог понравится любителям шавермы и хот-догов.",
+      "price": 350,
+      "weight": "400 г",
+      "category": "Шаверма-Делишес",
+      "sort_order": 9,
+      "image": "/images/menu/yandex-eats/3031538542.jpg",
+      "image_source": "https://eda.yandex.ru/images/17726510/449fbd05f3f3441499cdad3efc007e6d-1200x1200.jpeg",
+      "image_sha256": "d9370a2449104c7d7aceb120068f878c212ef522b7264ad12b0b25b98444ced2",
+      "legacy_image": "/images/menu/shawer-dog.jpg",
+      "nutrition": {
+        "basis": "100g",
+        "calories": 199,
+        "proteins": 6,
+        "fats": 12,
+        "carbohydrates": 18
+      },
+      "options": [],
+      "option_groups": [],
+      "ingredients": "Лаваш, сосиска, огурец, томат, соус шаверма."
+    },
+    {
+      "source_id": "3031538549",
+      "name": "Шаверма Веган",
+      "description": "Шаверма Веган из категории «Шаверма-Делишес» — идеальный выбор для любителей вегетарианской кухни! Сочный лаваш с хрустящими огурцами, сочными томатами, пикантной морковью по-корейски, свежим салатом айсберг и нежным цукини, заправленный ароматным соусом, подарит вам неповторимые вкусовые ощущения. Попробуйте и оцените гармонию вкусов!",
+      "price": 260,
+      "weight": "400 г",
+      "category": "Шаверма-Делишес",
+      "sort_order": 10,
+      "image": "/images/menu/yandex-eats/3031538549.jpg",
+      "image_source": "https://eda.yandex.ru/images/17751752/b05315bdd287443e8b2d3c36e6a27d22-1200x1200.jpeg",
+      "image_sha256": "a9c487c9b578d8a92b78afa8968aa91abb9eca6b32f7a76b1889539b462e4412",
+      "legacy_image": "/images/menu/vegan.jpg",
+      "nutrition": null,
+      "options": [],
+      "option_groups": [],
+      "ingredients": "Лаваш, огурцы, томаты, морковь по-корейски, салат айсберг, цукини, соус (вид не указан)."
+    },
+    {
+      "source_id": "3031538533",
+      "name": "Шаверма с маринованной капустой",
+      "description": "Погрузитесь в мир вкусовых открытий с шавермой «Шаверма с маринованной капустой» из категории «Шаверма-Делишес»: сочная куриная грудка, хрустящие огурец и томат, пикантная маринованная капуста и ароматный соус шаверма, завёрнутые в мягкий лаваш — это сочетание точно не оставит вас равнодушным!",
+      "price": 380,
+      "weight": "430 г",
+      "category": "Шаверма-Делишес",
+      "sort_order": 11,
+      "image": "/images/menu/yandex-eats/3031538533.jpg",
+      "image_source": "https://eda.yandex.ru/images/17742006/8f62ac1c1a0c4a6a86eed52d75c109ac-1200x1200.jpeg",
+      "image_sha256": "8b1dd4d9ed223a7132755c1760a7f31b28124f6ffa7c869b2186587011eda4bb",
+      "legacy_image": "/images/menu/pickled-cabbage.jpg",
+      "nutrition": {
+        "basis": "100g",
+        "calories": 181,
+        "proteins": 9,
+        "fats": 8,
+        "carbohydrates": 17
+      },
+      "options": [],
+      "option_groups": [],
+      "ingredients": "Лаваш, куриная грудка, огурец, томат, маринованная капуста, соус шаверма."
+    },
+    {
+      "source_id": "3031538544",
+      "name": "Мисо-суп",
+      "description": "Погрузитесь в атмосферу японской кухни с нашим изысканным супом! Нежный мисо-бульон, дополненный кусочками сочной куриной грудки, вакаме и куриным яйцом, создаёт гармоничное сочетание вкусов. Этот суп станет идеальным выбором для тех, кто ценит утончённость азиатской кулинарии.",
+      "price": 230,
+      "weight": "350 г",
+      "category": "Супы",
+      "sort_order": 12,
+      "image": "/images/menu/yandex-eats/3031538544.jpg",
+      "image_source": "https://eda.yandex.ru/images/17752687/df1efd1f66ea4fdbbdd012f78991d1d1-1200x1200.jpeg",
+      "image_sha256": "419586e2f7b54195662db93a3cd37a86e0cf2004d5ee07c193b9da5a0e5fe03d",
+      "legacy_image": "/images/menu/miso-soup.jpg",
+      "nutrition": {
+        "basis": "100g",
+        "calories": 60,
+        "proteins": 5,
+        "fats": 3,
+        "carbohydrates": 2
+      },
+      "options": [],
+      "option_groups": [],
+      "ingredients": "Мисо-бульон, куриная грудка, вакаме, куриное яйцо."
+    },
+    {
+      "source_id": "3031538531",
+      "name": "Кокосовый",
+      "description": "Суп «Кокосовый» — экзотическое блюдо из категории супов, которое порадует вас необычным сочетанием вкусов. Нежнейшее кокосовое молоко и сливки, пикантность кимчи и соуса сирача, сочность цукини и мягкость куриной грудки — всё это гармонично соединилось в одном блюде. Попробуйте и ощутите тропический колорит в каждой ложке!",
+      "price": 330,
+      "weight": "350 г",
+      "category": "Супы",
+      "sort_order": 13,
+      "image": "/images/menu/yandex-eats/3031538531.jpg",
+      "image_source": "https://eda.yandex.ru/images/20193126/b7b89fb465424acea8b3604c7b2e8087-1200x1200.jpeg",
+      "image_sha256": "b3521d06c42ddf201e9d6191287ff38471c9ab579ea276a47f5df89bb9e7fcf3",
+      "legacy_image": "/images/menu/coconut-soup.jpg",
+      "nutrition": {
+        "basis": "100g",
+        "calories": 122,
+        "proteins": 4,
+        "fats": 10,
+        "carbohydrates": 4
+      },
+      "options": [],
+      "option_groups": [],
+      "ingredients": "Кокосовое молоко, сливки, кимчи, соус сирача, цукини, куриная грудка."
+    },
+    {
+      "source_id": "3031538530",
+      "name": "Кесадилья пепперони",
+      "description": "Кесадилья пепперони — аппетитный фастфуд, который порадует вас своим ярким вкусом! Сочная пепперони, нежная кукуруза, пикантная морковь по-корейски, сладкий красный лук, томаты и тягучий сыр — всё это завернуто в лаваш и дополнено ароматным соусом шаверма. Попробуйте и оцените гармонию вкусов!",
+      "price": 420,
+      "weight": "440 г",
+      "category": "Фаст фуд",
+      "sort_order": 14,
+      "image": "/images/menu/yandex-eats/3031538530.jpg",
+      "image_source": "https://eda.yandex.ru/images/18772141/ce40dc415d244acf8a72e923b0640892-1200x1200.jpeg",
+      "image_sha256": "070e29c08378fc6d9d145a4a22fa1bc8dc890988da4aa8fc563eefe66f5f6902",
+      "legacy_image": null,
+      "nutrition": null,
+      "options": [],
+      "option_groups": [],
+      "ingredients": "Лаваш, пепперони, кукуруза, морковь по-корейски, красный лук, томаты, сыр, соус шаверма."
+    },
+    {
+      "source_id": "3031538546",
+      "name": "Картофель фри",
+      "description": "Погрузитесь в мир классического фастфуда с хрустящим и золотистым блюдом! Нежный картофель, обжаренный до идеальной корочки, подарит вам неповторимые вкусовые ощущения. Картофель фри — идеальный выбор для сытного перекуса!",
+      "price": 180,
+      "weight": "150 г",
+      "category": "Фаст фуд",
+      "sort_order": 15,
+      "image": "/images/menu/yandex-eats/3031538546.jpg",
+      "image_source": "https://eda.yandex.ru/images/19853791/c861c1b5de2342beb34f658449009e39-1200x1200.jpeg",
+      "image_sha256": "ade8260103717fff55581e280f50dbf79ba8a505a5917dd8ecd3bf13d6b9f0ce",
+      "legacy_image": "/images/menu/fries.jpg",
+      "nutrition": {
+        "basis": "100g",
+        "calories": 170,
+        "proteins": 2,
+        "fats": 11,
+        "carbohydrates": 16
+      },
+      "options": [
+        {
+          "id": "ye-31444809456",
+          "label": "Соус шаверма",
+          "price": 0,
+          "available": true
+        },
+        {
+          "id": "ye-31444809455",
+          "label": "Соус BBQ",
+          "price": 0,
+          "available": true
+        },
+        {
+          "id": "ye-31444809454",
+          "label": "Соус сырный",
+          "price": 0,
+          "available": true
+        }
+      ],
+      "option_groups": [
+        {
+          "id": "ye-2143729461",
+          "name": "Добавки",
+          "min_selected": 1,
+          "max_selected": 1,
+          "option_ids": [
+            "ye-31444809456",
+            "ye-31444809455",
+            "ye-31444809454"
+          ]
+        }
+      ],
+      "ingredients": "Картофель."
+    },
+    {
+      "source_id": "3031538540",
+      "name": "Сосиска на палочке",
+      "description": "Погрузитесь в атмосферу уличного фастфуда с нашим аппетитным блюдом! Сочная молочная сосиска, насаженная на удобную палочку, — идеальный выбор для быстрого и вкусного перекуса. Просто, сытно и невероятно привлекательно!",
+      "price": 100,
+      "weight": "50 г",
+      "category": "Фаст фуд",
+      "sort_order": 16,
+      "image": "/images/menu/yandex-eats/3031538540.jpg",
+      "image_source": "https://eda.yandex.ru/images/17751752/83ffebd95972455a84253ca5af7c7ec7-1200x1200.jpeg",
+      "image_sha256": "b6d44c102a0f022138d0f60ae589043d70b5638cdda7f8c55d7c63e742fe304a",
+      "legacy_image": null,
+      "nutrition": {
+        "basis": "100g",
+        "calories": 266,
+        "proteins": 11,
+        "fats": 24,
+        "carbohydrates": 2
+      },
+      "options": [],
+      "option_groups": [],
+      "ingredients": "Молочная сосиска."
+    },
+    {
+      "source_id": "3031538538",
+      "name": "Фиш & Чипс",
+      "description": "Фиш & Чипс — классический фастфуд, который порадует вас своим вкусом! Сочное рыбное филе в панировке, хрустящий картофель фри и неповторимые соусы клаб-сэндвич и шаверма — идеальное сочетание для сытного перекуса. Попробуйте и оцените сами!",
+      "price": 420,
+      "weight": "400 г",
+      "category": "Фаст фуд",
+      "sort_order": 17,
+      "image": "/images/menu/yandex-eats/3031538538.jpg",
+      "image_source": "https://eda.yandex.ru/images/20193126/c3e70fb73c9b432fadbd7628874e666d-1200x1200.jpeg",
+      "image_sha256": "9f8c2ce96205006b8dd6e2dd7508cade5062bf8584ca449c03ae4666033df0cc",
+      "legacy_image": "/images/menu/fish-and-chips.jpg",
+      "nutrition": {
+        "basis": "100g",
+        "calories": 210,
+        "proteins": 6,
+        "fats": 15,
+        "carbohydrates": 14
+      },
+      "options": [],
+      "option_groups": [],
+      "ingredients": "Рыбное филе в панировке, картофель фри, соус клаб-сэндвич, соус шаверма."
+    },
+    {
+      "source_id": "3031538548",
+      "name": "Мясная тарелка",
+      "description": "Погрузитесь в мир ярких вкусов с нашей сытной мясной тарелкой — идеальный выбор для любителей фастфуда! Сочная куриная грудка и пикантная пепперони в сочетании с мягкой питой, насыщенным соусом шаверма, сладкой кукурузой и тягучим сыром создадут неповторимый гастрономический опыт. Попробуйте и ощутите взрыв вкусов!",
+      "price": 420,
+      "weight": "360 г",
+      "category": "Фаст фуд",
+      "sort_order": 18,
+      "image": "/images/menu/yandex-eats/3031538548.jpg",
+      "image_source": "https://eda.yandex.ru/images/20412437/77b56e4e35b74dabaf7e2792466b7a97-1200x1200.jpeg",
+      "image_sha256": "dd83abd953611415adcddbade6763b718f2c74f4bb5150c856ff0b525f350d70",
+      "legacy_image": "/images/menu/meat-plate.jpg",
+      "nutrition": {
+        "basis": "100g",
+        "calories": 244,
+        "proteins": 14,
+        "fats": 15,
+        "carbohydrates": 12
+      },
+      "options": [],
+      "option_groups": [],
+      "ingredients": "Куриная грудка, пепперони, пита, соус шаверма, кукуруза, сыр."
+    },
+    {
+      "source_id": "3031538535",
+      "name": "Английский завтрак",
+      "description": "Английский завтрак (фаст-фуд) — сытное и вкусное блюдо для начала дня! В нём гармонично сочетаются жареные пепперони, молочная сосиска, фасоль в томатном соусе, цукини, картофель фри, жареные тосты, халапеньо и куриное яйцо. Попробуйте и оцените разнообразие вкусов!",
+      "price": 440,
+      "weight": "540 г",
+      "category": "Фаст фуд",
+      "sort_order": 19,
+      "image": "/images/menu/yandex-eats/3031538535.jpg",
+      "image_source": "https://eda.yandex.ru/images/20193126/06d26f66071047dbacf1c843d6747536-1200x1200.jpeg",
+      "image_sha256": "11878e67fa04f78420d7dad6fa3e3f830af653e0593f0e65e165e44dc26c65b8",
+      "legacy_image": "/images/menu/english-breakfast.jpg",
+      "nutrition": {
+        "basis": "100g",
+        "calories": 225,
+        "proteins": 10,
+        "fats": 12,
+        "carbohydrates": 18
+      },
+      "options": [],
+      "option_groups": [],
+      "ingredients": "Жареные пепперони, молочная сосиска, фасоль в томатном соусе, цукини, картофель фри, жареные тосты, халапеньо, куриное яйцо."
+    },
+    {
+      "source_id": "3031538541",
+      "name": "Клаб-сэндвич с яйцом",
+      "description": "Клаб-сэндвич с яйцом — идеальный выбор для быстрого и сытного перекуса (фаст-фуд). Сочное куриное яйцо, хрустящий бекон, свежий салат айсберг, спелый томат и сыр на тостовом хлебе с ароматным соусом клаб-сэндвич — сочетание, которое не оставит вас равнодушным!",
+      "price": 380,
+      "weight": "300 г",
+      "category": "Фаст фуд",
+      "sort_order": 20,
+      "image": "/images/menu/yandex-eats/3031538541.jpg",
+      "image_source": "https://eda.yandex.ru/images/17768400/6366878b07524229afa7463572b5bc2f-1200x1200.jpeg",
+      "image_sha256": "77a6bd6cdf0be7c65d87edcaefc0c65690092923621579379a45ea7ffe96142c",
+      "legacy_image": null,
+      "nutrition": {
+        "basis": "100g",
+        "calories": 272,
+        "proteins": 9,
+        "fats": 21,
+        "carbohydrates": 10
+      },
+      "options": [],
+      "option_groups": [],
+      "ingredients": "Тостовый хлеб, куриное яйцо, бекон, салат айсберг, томат, сыр, соус клаб-сэндвич."
+    },
+    {
+      "source_id": "3031538550",
+      "name": "Клаб-сэндвич с курицей",
+      "description": "Погрузитесь в мир вкуса с нашим аппетитным сэндвичем из категории фастфуда — сочная куриная грудка в сочетании с хрустящим беконом, свежими томатами, маринованными огурцами и нежным сыром, дополненные свежестью салата айсберг и пикантностью соуса барбекю, заключены между ломтиками тостового хлеба.",
+      "price": 380,
+      "weight": "350 г",
+      "category": "Фаст фуд",
+      "sort_order": 21,
+      "image": "/images/menu/yandex-eats/3031538550.jpg",
+      "image_source": "https://eda.yandex.ru/images/20179955/12364999274c49adb63fa5e4b305bded-1200x1200.jpeg",
+      "image_sha256": "e6c97993c43611e76b211e0c56702d671cdee07dd029b54cfb1abe4209c4c804",
+      "legacy_image": null,
+      "nutrition": {
+        "basis": "100g",
+        "calories": 199,
+        "proteins": 10,
+        "fats": 11,
+        "carbohydrates": 13
+      },
+      "options": [],
+      "option_groups": [],
+      "ingredients": "Тостовый хлеб, куриная грудка, бекон, томаты, маринованные огурцы, сыр, салат айсберг, соус барбекю."
+    }
+  ],
+  "retire": [
+    {
+      "image": "/images/menu/quesadilla.jpg",
+      "expected_name": "Кесадилья",
+      "price": 420
+    },
+    {
+      "image": "/images/menu/club-sandwich.jpg",
+      "expected_name": "Клаб-сэндвич",
+      "price": 380
+    }
+  ],
+  "price_source": {
+    "kind": "owner_menu_poster",
+    "received_on": "2026-10-18",
+    "currency": "RUB",
+    "notes": "Club sandwich price applies to both egg/chicken variants; quesadilla row applies to the current pepperoni dish and retained unavailable generic dish. Items absent from the catalogue (drinks) are not added. Unlisted sauces, jalapenos and red onion retain their existing zero surcharge."
+  },
+  "ingredients_basis": "Concise ingredient lists transcribed from each Yandex Eats description. Not a complete recipe or verified allergen declaration; unnamed sauce/vegetable components remain unspecified."
+}

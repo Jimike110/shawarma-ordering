@@ -5,6 +5,24 @@ import { type Product } from '@/shared/api/types';
 beforeEach(() => localStorage.clear());
 
 describe('cart', () => {
+  it('blocks incomplete required choices and prices extras once per dish', () => {
+    const product = {
+      id: 1,
+      price: 220,
+      available: true,
+      options: [
+        { id: 'sauce', label: 'Соус', price: 0 },
+        { id: 'cheese', label: 'Сыр', price: 100 },
+      ],
+      option_groups: [
+        { id: 'sauce', name: 'Соус', min_selected: 1, max_selected: 1, option_ids: ['sauce'] },
+      ],
+    } as Product;
+    expect(invalidLine({ product_id: 1, quantity: 2 }, [product])).toBe(true);
+    const line = { product_id: 1, quantity: 2, options: ['sauce', 'cheese'] };
+    expect(invalidLine(line, [product])).toBe(false);
+    expect(cartTotal([line], [product])).toBe(640);
+  });
   it('keeps different options separate, rejects repeated variants and enforces the total limit', () => {
     localStorage.setItem(
       'shawarma-cart',

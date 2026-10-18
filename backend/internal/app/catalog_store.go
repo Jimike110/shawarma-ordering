@@ -10,14 +10,20 @@ import (
 	"fmt"
 )
 
-const productCols = "id,name,description,price,image,weight,category,available,sort_order,ingredients,allergens,options,COALESCE(topping_id,0)"
+const productCols = "id,name,description,price,image,weight,category,available,sort_order,ingredients,allergens,options,COALESCE(topping_id,0),nutrition,option_groups"
 
 func scanProduct(row interface{ Scan(...any) error }) (Product, error) {
 	var p Product
-	var raw []byte
-	e := row.Scan(&p.ID, &p.Name, &p.Description, &p.Price, &p.Image, &p.Weight, &p.Category, &p.Available, &p.SortOrder, &p.Ingredients, &p.Allergens, &raw, &p.ToppingID)
+	var raw, nutrition, groups []byte
+	e := row.Scan(&p.ID, &p.Name, &p.Description, &p.Price, &p.Image, &p.Weight, &p.Category, &p.Available, &p.SortOrder, &p.Ingredients, &p.Allergens, &raw, &p.ToppingID, &nutrition, &groups)
 	if e == nil {
 		e = json.Unmarshal(raw, &p.Options)
+	}
+	if e == nil && len(nutrition) > 0 {
+		e = json.Unmarshal(nutrition, &p.Nutrition)
+	}
+	if e == nil {
+		e = json.Unmarshal(groups, &p.OptionGroups)
 	}
 	return p, e
 }
@@ -84,10 +90,10 @@ func (s *Store) SaveProduct(ctx context.Context, p Product) (Product, error) {
 	}
 	raw, _ = json.Marshal(p.Options)
 	if p.ID == 0 {
-		e = tx.QueryRowContext(ctx, "INSERT INTO products(name,description,price,image,weight,category,available,sort_order,ingredients,allergens,options,store_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id", p.Name, p.Description, p.Price, p.Image, p.Weight, p.Category, p.Available, p.SortOrder, p.Ingredients, p.Allergens, raw, shopID(ctx)).Scan(&p.ID)
+		e = tx.QueryRowContext(ctx, "INSERT INTO products(name,description,price,image,weight,category,available,sort_order,ingredients,allergens,options,store_id,nutrition,option_groups) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id", p.Name, p.Description, p.Price, p.Image, p.Weight, p.Category, p.Available, p.SortOrder, p.Ingredients, p.Allergens, raw, shopID(ctx), nutritionJSON(p.Nutrition), mustJSON(p.OptionGroups)).Scan(&p.ID)
 	} else {
 		var result sql.Result
-		result, e = tx.ExecContext(ctx, "UPDATE products SET name=$1,description=$2,price=$3,image=$4,weight=$5,category=$6,available=$7,sort_order=$8,ingredients=$10,allergens=$11,options=$12 WHERE id=$9 AND store_id=$13", p.Name, p.Description, p.Price, p.Image, p.Weight, p.Category, p.Available, p.SortOrder, p.ID, p.Ingredients, p.Allergens, raw, shopID(ctx))
+		result, e = tx.ExecContext(ctx, "UPDATE products SET name=$1,description=$2,price=$3,image=$4,weight=$5,category=$6,available=$7,sort_order=$8,ingredients=$10,allergens=$11,options=$12,nutrition=$14,option_groups=$15 WHERE id=$9 AND store_id=$13", p.Name, p.Description, p.Price, p.Image, p.Weight, p.Category, p.Available, p.SortOrder, p.ID, p.Ingredients, p.Allergens, raw, shopID(ctx), nutritionJSON(p.Nutrition), mustJSON(p.OptionGroups))
 		if e == nil {
 			n, _ := result.RowsAffected()
 			if n == 0 {
