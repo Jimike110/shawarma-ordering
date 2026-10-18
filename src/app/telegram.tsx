@@ -12,10 +12,7 @@ import {
 import { api, errorMessage } from '@/shared/api/client';
 import { telegramApp, type TelegramConfig } from '@/features/telegram/telegram';
 import { AppErrorBoundary, RouteErrorBoundary } from '@/app/ErrorBoundary';
-import {
-  PickupStoresProvider,
-  usePickupStores,
-} from '@/features/locations/PickupStoresProvider';
+import { PickupStoresProvider, usePickupStores } from '@/features/locations/PickupStoresProvider';
 import { CustomerScope } from '@/app/CustomerScope';
 import { StorePicker } from '@/features/locations/StorePicker';
 import { Shop } from '@/features/catalog/Shop';
@@ -24,6 +21,7 @@ import { Orders } from '@/features/orders/Orders';
 import { Tracking } from '@/features/orders/Tracking';
 import { Privacy } from '@/features/privacy/Privacy';
 import { TelegramOrder } from '@/features/telegram/TelegramOrder';
+import { Help } from '@/features/support/Help';
 import { Loading, Notice } from '@/shared/ui/Feedback';
 import '@/app/styles/global.css';
 import '@/features/telegram/telegram.css';
@@ -92,7 +90,11 @@ function TelegramShell() {
     app.BackButton.onClick(back);
     return () => app.BackButton.offClick(back);
   }, [location.pathname, navigate]);
-  if (['/privacy', '/consent', '/telegram-consent'].includes(location.pathname))
+  if (
+    ['/privacy', '/consent', '/telegram-consent', '/support-consent', '/help'].includes(
+      location.pathname,
+    )
+  )
     return <Outlet />;
   if (!config && !error) return <Loading />;
   if (error || !config?.ready)
@@ -119,8 +121,8 @@ function TelegramShell() {
     <>
       {!telegramApp()?.initData && (
         <p className="container pickup-message" role="status">
-          Для уведомлений и доступа по кнопке бота откройте приложение заново через Telegram.
-          Заказ без уведомлений и повторная отправка доступны.
+          Для уведомлений и доступа по кнопке бота откройте приложение заново через Telegram. Заказ
+          без уведомлений и повторная отправка доступны.
         </p>
       )}
       <Outlet />
@@ -167,9 +169,11 @@ const router = createBrowserRouter(
         { path: 'privacy', element: <Privacy /> },
         { path: 'consent', element: <Privacy consent /> },
         { path: 'telegram-consent', element: <Privacy telegram /> },
+        { path: 'support-consent', element: <Privacy support /> },
         {
           element: <PickupStoresProvider />,
           children: [
+            { path: 'help', element: <Help /> },
             { index: true, element: <TelegramLanding /> },
             { path: 'locations', element: <StorePicker alwaysChoose /> },
             {

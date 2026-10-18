@@ -16,6 +16,7 @@ export interface Operator {
   staff_basis: string;
   approved: boolean;
   telegram_notifications?: boolean;
+  support_messages?: boolean;
 }
 
 export interface PrivacyDocument {
@@ -25,5 +26,6 @@ export interface PrivacyDocument {
   policy: string;
   consent: string;
   telegram_consent?: string;
+  support_consent?: string;
   published_at: string;
 }

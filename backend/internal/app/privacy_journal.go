@@ -119,6 +119,9 @@ func recordDestruction(ctx context.Context, tx *sql.Tx, e deletionEntry) error {
 	if e.Target == "telegram_order" {
 		categories = "Связь заказа с Telegram, идентификатор получателя, доступ и очередь уведомлений"
 	}
+	if e.Target == "support" {
+		categories = "Текст переписки поддержки и привязка к точке"
+	}
 	if e.Operation == "block" {
 		categories = "Блокирование необязательных полей; не подтверждение уничтожения"
 	}
@@ -212,6 +215,8 @@ func (s *Store) ReplayPrivacyJournal(ctx context.Context) (int, error) {
 			e = eraseAccount(ctx, tx, entry.TargetID)
 		case entry.Target == "telegram_order" && entry.Operation == "erase":
 			e = eraseTelegram(ctx, tx, entry.TargetID)
+		case entry.Target == "support" && entry.Operation == "erase":
+			e = eraseSupport(ctx, tx, entry.TargetID)
 		default:
 			return 0, errors.New("unsupported deletion journal operation")
 		}

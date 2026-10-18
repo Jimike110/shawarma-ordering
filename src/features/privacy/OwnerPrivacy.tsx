@@ -18,6 +18,7 @@ interface PrivacyState {
   preview_policy: string;
   preview_consent: string;
   preview_telegram_consent: string;
+  preview_support_consent: string;
 }
 
 interface Retention {
@@ -30,6 +31,7 @@ interface Retention {
   audit_records: number;
   evidence: number;
   requests: number;
+  support_threads: number;
 }
 
 interface RequestRecord {
@@ -43,7 +45,7 @@ interface RequestRecord {
 }
 
 const fields: {
-  key: Exclude<keyof Operator, 'approved' | 'kind' | 'telegram_notifications'>;
+  key: Exclude<keyof Operator, 'approved' | 'kind' | 'telegram_notifications' | 'support_messages'>;
   label: string;
   hint?: string;
   long?: boolean;
@@ -212,8 +214,7 @@ export function OwnerPrivacy() {
       setMessage(
         'Экспорт скачан. Передайте его только проверенному заявителю и удалите рабочую копию после ответа.',
       );
-    } else
-      setMessage('Действие выполнено. Содержимое персональных полей не копируется в аудит.');
+    } else setMessage('Действие выполнено. Содержимое персональных полей не копируется в аудит.');
     setName('');
     setNote('');
     if (record)
@@ -259,9 +260,9 @@ export function OwnerPrivacy() {
         }}
       />
       <Notice kind="warning">
-        Публикация настраивает документы сервиса. До работы с реальными данными отдельно
-        проверьте российское размещение приложения, БД, журналов и копий, договоры и меры
-        защиты. Публикация документов не подтверждает размещение и защищённость инфраструктуры.
+        Публикация настраивает документы сервиса. До работы с реальными данными отдельно проверьте
+        российское размещение приложения, БД, журналов и копий, договоры и меры защиты. Публикация
+        документов не подтверждает размещение и защищённость инфраструктуры.
       </Notice>
       {error && <Notice>{error}</Notice>}
       {message && <p role="status">{message}</p>}
@@ -291,8 +292,8 @@ export function OwnerPrivacy() {
             }}
           >
             <p>
-              Для действий с документами и персональными данными нужно подтверждение за
-              последние 5 минут.
+              Для действий с документами и персональными данными нужно подтверждение за последние 5
+              минут.
             </p>
             <label>
               Текущий пароль
@@ -314,11 +315,7 @@ export function OwnerPrivacy() {
       )}
       {state && draft && (
         <>
-          <form
-            hidden={section !== 'documents'}
-            className="panel privacy-section"
-            onSubmit={save}
-          >
+          <form hidden={section !== 'documents'} className="panel privacy-section" onSubmit={save}>
             <h2>Оператор и черновик</h2>
             <p className="owner-draft-state" role="status">
               {dirty
@@ -394,9 +391,23 @@ export function OwnerPrivacy() {
                 }
               />
               <span>
-                Включить документы для заказов и уведомлений в Telegram. Сначала укажите
-                Telegram, получателей и фактические места обработки; требуется отдельное
-                утверждение оператором.
+                Включить документы для заказов и уведомлений в Telegram. Сначала укажите Telegram,
+                получателей и фактические места обработки; требуется отдельное утверждение
+                оператором.
+              </span>
+            </label>
+            <label className="privacy-check">
+              <input
+                type="checkbox"
+                checked={!!draft.support_messages}
+                onChange={(e) =>
+                  setDraft({ ...draft, support_messages: e.target.checked, approved: false })
+                }
+              />
+              <span>
+                Подключить обращения в поддержку. Переписка доступна 30 дней с создания; минимальное
+                доказательство согласия — три года. Утвердите обработчиков, основания и порядок
+                обращений несовершеннолетних. Публикация не включает очистку автоматически.
               </span>
             </label>
             <label className="privacy-check">
@@ -439,6 +450,12 @@ export function OwnerPrivacy() {
                 <div className="privacy-document">{state.preview_telegram_consent}</div>
               </details>
             )}
+            {state.preview_support_consent && (
+              <details>
+                <summary>Поддержка · отдельное согласие, сохранённый черновик</summary>
+                <div className="privacy-document">{state.preview_support_consent}</div>
+              </details>
+            )}
             <button
               className="button"
               disabled={busy || JSON.stringify(draft) !== JSON.stringify(state.draft)}
@@ -457,8 +474,8 @@ export function OwnerPrivacy() {
             </button>
             {state.current && (
               <p>
-                <Link to={'/privacy?version=' + state.current.id}>Опубликованная политика</Link>{' '}
-                · <Link to={'/consent?version=' + state.current.id}>Согласие</Link>
+                <Link to={'/privacy?version=' + state.current.id}>Опубликованная политика</Link> ·{' '}
+                <Link to={'/consent?version=' + state.current.id}>Согласие</Link>
               </p>
             )}
           </section>
@@ -486,6 +503,10 @@ export function OwnerPrivacy() {
                   <div>
                     <dt>Квитанции к истечению</dt>
                     <dd>{retention.receipts}</dd>
+                  </div>
+                  <div>
+                    <dt>Переписки поддержки к удалению</dt>
+                    <dd>{retention.support_threads}</dd>
                   </div>
                   <div>
                     <dt>Отключённые сотрудники</dt>
@@ -549,8 +570,8 @@ export function OwnerPrivacy() {
             <h2>Обращения гостей</h2>
             <p>
               Принимайте обращения по опубликованному контакту. Проверяйте принадлежность
-              соразмерно; не загружайте паспорта. Не копируйте текст обращения или контакт
-              заявителя сюда: сохраните их в защищённой системе оператора.
+              соразмерно; не загружайте паспорта. Не копируйте текст обращения или контакт заявителя
+              сюда: сохраните их в защищённой системе оператора.
             </p>
             <form
               onSubmit={(e) => {
@@ -612,19 +633,11 @@ export function OwnerPrivacy() {
                 Зарегистрировать
               </button>
             </form>
-            <button
-              className="text-link"
-              disabled={busy}
-              onClick={() => void run(loadRequests)}
-            >
+            <button className="text-link" disabled={busy} onClick={() => void run(loadRequests)}>
               Загрузить обращения
             </button>
             {moreRequests && (
-              <button
-                className="text-link"
-                disabled={busy}
-                onClick={() => void run(olderRequests)}
-              >
+              <button className="text-link" disabled={busy} onClick={() => void run(olderRequests)}>
                 Более ранние обращения
               </button>
             )}
@@ -653,10 +666,7 @@ export function OwnerPrivacy() {
               <div className="privacy-case">
                 <label>
                   Способ проверки
-                  <select
-                    value={verification}
-                    onChange={(e) => setVerification(e.target.value)}
-                  >
+                  <select value={verification} onChange={(e) => setVerification(e.target.value)}>
                     <option value="personal_link_and_purchase">
                       Личная ссылка и детали покупки
                     </option>
@@ -695,11 +705,7 @@ export function OwnerPrivacy() {
                   </p>
                   <label>
                     Исправленное имя
-                    <input
-                      value={name}
-                      maxLength={60}
-                      onChange={(e) => setName(e.target.value)}
-                    />
+                    <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
                   </label>
                   <label>
                     Исправленный комментарий

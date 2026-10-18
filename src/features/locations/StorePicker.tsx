@@ -9,6 +9,7 @@ import {
 import { PickupPicker } from '@/features/locations/PickupPicker';
 import { Loading, Notice } from '@/shared/ui/Feedback';
 import { inTelegramEntry } from '@/features/telegram/telegram';
+import { SupportWidget } from '@/features/support/SupportWidget';
 
 export function StorePicker({ alwaysChoose = false }: { alwaysChoose?: boolean }) {
   const q = usePickupStores();
@@ -37,8 +38,8 @@ export function StorePicker({ alwaysChoose = false }: { alwaysChoose?: boolean }
         )}
         {!alwaysChoose && selected && !selected.accepting_orders && (
           <p className="pickup-message">
-            Сохранённая точка сейчас не принимает заказы. Можно выбрать другой адрес или
-            посмотреть её меню.
+            Сохранённая точка сейчас не принимает заказы. Можно выбрать другой адрес или посмотреть
+            её меню.
           </p>
         )}
         <PickupPicker
@@ -52,14 +53,17 @@ export function StorePicker({ alwaysChoose = false }: { alwaysChoose?: boolean }
           refresh={q.refresh}
         />
         <div className="pickup-page-links">
+          <Link to="/help">Помощь</Link>
           <Link to="/privacy">Политика обработки данных</Link>
           {!inTelegramEntry() && <Link to="/kitchen">Вход для сотрудников</Link>}
         </div>
+        <SupportWidget />
       </main>
     );
   return (
     <main className="container store-picker">
       <h1>Меню пока недоступно</h1>
+      <Link to="/help">Помощь</Link>
       {q.error && <Notice>{q.error}</Notice>}
       {q.error && (
         <button className="button" onClick={q.refresh}>

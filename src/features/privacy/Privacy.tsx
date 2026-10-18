@@ -8,9 +8,11 @@ import { type PrivacyDocument } from '@/features/privacy/types';
 export function Privacy({
   consent = false,
   telegram = false,
+  support = false,
 }: {
   consent?: boolean;
   telegram?: boolean;
+  support?: boolean;
 }) {
   const [params] = useSearchParams();
   const version = params.get('version');
@@ -29,11 +31,13 @@ export function Privacy({
         ← В меню
       </Link>
       <h1>
-        {telegram
-          ? 'Согласие на уведомления в Telegram'
-          : consent
-            ? 'Согласие на необязательные данные'
-            : 'Политика обработки персональных данных'}
+        {support
+          ? 'Согласие на обращение в поддержку'
+          : telegram
+            ? 'Согласие на уведомления в Telegram'
+            : consent
+              ? 'Согласие на необязательные данные'
+              : 'Политика обработки персональных данных'}
       </h1>
       {loading && !data ? (
         <Loading />
@@ -47,15 +51,17 @@ export function Privacy({
             · {data.template_version}
           </p>
           <article className="panel privacy-document">
-            {telegram
-              ? data.telegram_consent || 'Для этой версии согласие Telegram не опубликовано.'
-              : consent
-                ? data.consent
-                : data.policy}
+            {support
+              ? data.support_consent || 'Для этой версии согласие поддержки не опубликовано.'
+              : telegram
+                ? data.telegram_consent || 'Для этой версии согласие Telegram не опубликовано.'
+                : consent
+                  ? data.consent
+                  : data.policy}
           </article>
           <p>
-            <Link to={(consent ? '/privacy' : '/consent') + '?version=' + data.id}>
-              {consent ? 'Политика обработки' : 'Отдельное согласие'}
+            <Link to={(consent || support ? '/privacy' : '/consent') + '?version=' + data.id}>
+              {consent || support ? 'Политика обработки' : 'Отдельное согласие'}
             </Link>
           </p>
         </>
@@ -68,7 +74,9 @@ export function Privacy({
         </>
       )}
       <p className="fine-print">
-        Имя и комментарий необязательны. Заказ можно получить по номеру.
+        {support
+          ? 'Обращение необязательно. Читать FAQ и заказывать можно без него.'
+          : 'Имя и комментарий необязательны. Заказ можно получить по номеру.'}
       </p>
     </main>
   );

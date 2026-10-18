@@ -34,3 +34,15 @@ body {
 .order-summary .cart-line-copy {
   overflow-wrap: anywhere;
 }
+.support-launcher {
+  bottom: calc(16px + max(env(safe-area-inset-bottom), var(--tg-bottom)));
+}
+.support-dialog {
+  top: calc(var(--tg-top) - var(--tg-bottom));
+  max-height: calc(100dvh - 48px - var(--tg-top) - var(--tg-bottom));
+}
+@media (max-width: 900px) {
+  body:has(.cart-bar) .support-launcher {
+    bottom: calc(88px + max(env(safe-area-inset-bottom), var(--tg-bottom)));
+  }
+}

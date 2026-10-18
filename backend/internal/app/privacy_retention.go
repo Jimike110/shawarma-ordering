@@ -21,6 +21,7 @@ type RetentionPreview struct {
 	ExpiredSessions      int  `json:"expired_sessions"`
 	DestructionEvidence  int  `json:"destruction_evidence"`
 	TelegramMappings     int  `json:"telegram_mappings"`
+	SupportThreads       int  `json:"support_threads"`
 }
 
 func (s *Store) RetentionPreview(ctx context.Context) (RetentionPreview, error) {
@@ -32,12 +33,15 @@ func (s *Store) RetentionPreview(ctx context.Context) (RetentionPreview, error) 
  (SELECT count(*) FROM orders WHERE retention_reference='legacy_updated_at'),
  (SELECT count(*) FROM rate_limits WHERE window_start<=now()-interval '23 hours'),
  (SELECT count(*) FROM audit_events WHERE created_at<=now()-interval '1 year'),
- (SELECT count(*) FROM privacy_evidence WHERE expires_at<=now()),
+ ((SELECT count(*) FROM privacy_evidence WHERE expires_at<=now())+(SELECT count(*) FROM support_evidence WHERE expires_at<=now())),
  (SELECT count(*) FROM privacy_requests WHERE expires_at<=now()),
  (SELECT count(*) FROM sessions WHERE expires_at<=now()),
  (SELECT count(*) FROM privacy_destructions WHERE expires_at<=now()) FROM privacy_settings WHERE id=1`).Scan(&p.Enabled, &p.PersonalFields, &p.Receipts, &p.DisabledStaff, &p.HistoricalReferences, &p.SecurityCounters, &p.AuditRecords, &p.Evidence, &p.Requests, &p.ExpiredSessions, &p.DestructionEvidence)
 	if e == nil {
 		e = s.DB.QueryRowContext(ctx, "SELECT count(*) FROM telegram_subscriptions t JOIN orders o ON o.id=t.order_id WHERE o.closed_at<=now()-interval '7 days'").Scan(&p.TelegramMappings)
+	}
+	if e == nil {
+		e = s.DB.QueryRowContext(ctx, "SELECT count(*) FROM support_threads WHERE erased_at IS NULL AND expires_at<=now()").Scan(&p.SupportThreads)
 	}
 	return p, e
 }
@@ -119,6 +123,10 @@ func (s *Store) PrivacyMaintenance(ctx context.Context, batch int) (int, error) 
 		return 0, errors.New("retention disabled: preview and explicitly activate it first")
 	}
 	tgCount, e := s.telegramRetention(ctx, tx, batch)
+	if e != nil {
+		return 0, e
+	}
+	supportCount, e := s.supportRetention(ctx, tx, batch)
 	if e != nil {
 		return 0, e
 	}
@@ -213,7 +221,7 @@ func (s *Store) PrivacyMaintenance(ctx context.Context, batch int) (int, error) 
 	if e = telegramSecurityCleanup(ctx, tx); e != nil {
 		return 0, e
 	}
-	return len(work) + tgCount, tx.Commit()
+	return len(work) + tgCount + supportCount, tx.Commit()
 }
 
 func (s *Store) archiveReceipt(ctx context.Context, tx *sql.Tx, id int64) error {

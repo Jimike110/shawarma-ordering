@@ -94,6 +94,7 @@ The normal PostgreSQL volume survives `down`. Run the start command again to res
 | --- | --- |
 | Customer ordering | Store selection in the header; independent baskets per store; product options; server-checked prices; guest checkout; payment at pickup |
 | Order tracking | Private receipt link; status and ETA polling; pickup-address snapshot; cancellation messages; browser-local order history on `/orders` |
+| Customer help | FAQ widget; optional private support conversations; owner-only inbox with replies; shared website/Telegram help screen |
 | Kitchen | Active queue; status changes; ETA presets; cancellation with a reason; availability controls; operational pause; new-order sound |
 | Store management | Products, prices, options, composition fields, shop information and opening hours; permanent product deletion with confirmation |
 | Owner workspace | Overview, Stores, Staff and Analytics; draft/published/archived stores; owner stops; independent menu copying |

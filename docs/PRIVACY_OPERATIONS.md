@@ -14,6 +14,18 @@ Start with [deployment launch gates](DEPLOYMENT.md#production-launch-gates). The
 
 A privacy-policy link is not blanket consent. Necessary order processing and optional fields have separate purposes. Final wording, processing instructions, staff grounds and contractor arrangements require operator approval.
 
+## Optional customer support
+
+Migration `009_support.sql` introduces an independent support purpose, separate published consent and a new draft template. Old publications are unchanged. FAQs remain public; message submission stays disabled until the operator explicitly approves and publishes support processing. Review the treatment of minors and representative authority before activation; an ordinary checkbox does not establish parental authority.
+
+Support collects only the chosen topic/store, message text, times and a private access key. No Telegram profile/contact is imported and no support replies are sent through Bot API. Guests must avoid health, banking and third-party personal information. Owners alone read/reply. `/support-consent?version=ID` exposes the exact immutable consent used; minimal version/time/thread-reference evidence is stored separately for the operator-approved three-year period.
+
+The product default is **30 days from conversation creation**, not a statutory universal retention period. Both guest and owner access expire at that boundary. Enabled privacy maintenance previews `support_threads`, erases their messages/store association in bounded batches and writes a `support` deletion-journal target using the unchanged signed journal layout. Replay covers support erasure. Minimal hashed replay markers contain no conversation text. Routine cleanup remains opt-in; publication does not enable it. Backups retain the existing maximum 14-day limit.
+
+Upgrade maintenance/replay binaries with this release. Older binaries cannot replay the new `support` target and must leave restored traffic blocked; historical journal signatures and field order remain unchanged.
+
+Guests can download their own conversation and erase it using its private key. For a verified support-data request, owners inspect the inbox, export through the owner-protected `GET /api/owner/support/{id}` interface, and erase with recent password confirmation. Do not use an order number as proof of support access or copy erased text into audit notes. The existing privacy-order request records remain separate; no guessed cross-linking by message content is performed.
+
 ## Configure and publish documents
 
 Use this sequence for a fresh database or an upgrade introducing migration `004_privacy.sql`:

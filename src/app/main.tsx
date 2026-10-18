@@ -21,6 +21,8 @@ import { Owner } from '@/features/owner/Owner';
 import { Privacy } from '@/features/privacy/Privacy';
 import { OwnerPrivacy } from '@/features/privacy/OwnerPrivacy';
 import { OwnerLayout } from '@/features/owner/OwnerLayout';
+import { Help } from '@/features/support/Help';
+import { OwnerSupport } from '@/features/support/OwnerSupport';
 import { AppErrorBoundary, RecoveryScreen, RouteErrorBoundary } from '@/app/ErrorBoundary';
 import '@/app/styles/global.css';
 import '@/app/styles/brandPreview.css';
@@ -40,7 +42,9 @@ const router = createBrowserRouter(
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/consent" element={<Privacy consent />} />
       <Route path="/telegram-consent" element={<Privacy telegram />} />
+      <Route path="/support-consent" element={<Privacy support />} />
       <Route element={<PickupStoresProvider />}>
+        <Route path="/help" element={<Help />} />
         <Route path="/" element={<StorePicker />} />
         <Route path="/locations" element={<StorePicker alwaysChoose />} />
         <Route path="/s/:slug" element={<CustomerScope />}>
@@ -69,6 +73,7 @@ const router = createBrowserRouter(
               <Route path="/owner/staff" element={<Owner section="staff" />} />
               <Route path="/owner/analytics" element={<Owner section="analytics" />} />
               <Route path="/owner/privacy" element={<OwnerPrivacy />} />
+              <Route path="/owner/support" element={<OwnerSupport />} />
             </Route>
           </Route>
         </Route>

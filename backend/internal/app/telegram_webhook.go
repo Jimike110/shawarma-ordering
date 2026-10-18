@@ -121,6 +121,10 @@ func (a *API) telegramWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 	if a.Config.Telegram.Enabled && in.Message != nil && in.Message.Chat.Type == "private" && in.Message.Chat.ID > 0 {
 		fields := strings.Fields(in.Message.Text)
+		if len(fields) > 0 && strings.Split(fields[0], "@")[0] == "/help" {
+			reply(w, 200, map[string]any{"method": "sendMessage", "chat_id": in.Message.Chat.ID, "text": "Ответы на вопросы и переписка с владельцем — в разделе помощи. Сообщения, отправленные прямо в бот, не передаются владельцу. Ответы проверяйте на странице обращения; срочные изменения заказа решайте с точкой.", "reply_markup": map[string]any{"inline_keyboard": [][]any{{map[string]any{"text": "Помощь", "web_app": map[string]string{"url": a.Config.Origin + "/tg/help"}}}}}})
+			return
+		}
 		if len(fields) > 0 && strings.Split(fields[0], "@")[0] == "/start" {
 			entry := a.Config.Origin + "/tg/"
 			if len(fields) > 1 && strings.HasPrefix(fields[1], "s_") {
@@ -132,7 +136,11 @@ func (a *API) telegramWebhook(w http.ResponseWriter, r *http.Request) {
 					entry = a.Config.Origin + "/tg/locations"
 				}
 			}
-			reply(w, 200, map[string]any{"method": "sendMessage", "chat_id": in.Message.Chat.ID, "text": "Закажите заранее, заберите и оплатите на месте. Уведомления о конкретном заказе можно включить при оформлении; /stop отключает их.", "reply_markup": map[string]any{"inline_keyboard": [][]any{{map[string]any{"text": "Заказать", "web_app": map[string]string{"url": entry}}}}}})
+			reply(w, 200, map[string]any{"method": "sendMessage", "chat_id": in.Message.Chat.ID, "text": "Закажите заранее, заберите и оплатите на месте. Уведомления о конкретном заказе можно включить при оформлении; /stop отключает их. Вопросы и обращения — по кнопке «Помощь» или /help.", "reply_markup": map[string]any{"inline_keyboard": [][]any{{map[string]any{"text": "Заказать", "web_app": map[string]string{"url": entry}}}, {map[string]any{"text": "Помощь", "web_app": map[string]string{"url": a.Config.Origin + "/tg/help"}}}}}})
+			return
+		}
+		if len(fields) > 0 && strings.Split(fields[0], "@")[0] != "/stop" {
+			reply(w, 200, map[string]any{"method": "sendMessage", "chat_id": in.Message.Chat.ID, "text": "Это сообщение не передано владельцу. Для вопроса или обращения откройте «Помощь»: там можно прочитать FAQ и получить личную ссылку на переписку.", "reply_markup": map[string]any{"inline_keyboard": [][]any{{map[string]any{"text": "Помощь", "web_app": map[string]string{"url": a.Config.Origin + "/tg/help"}}}}}})
 			return
 		}
 	}

@@ -194,6 +194,18 @@ Arrange external uptime/backup alerts and an incident contact before launch. No 
 
 Go avoids logging bearer URLs and database-error contents; nginx suppresses API URL logs. Review hosting/proxy logs separately. Never share logs containing cookies, connection URLs or private tracking tokens.
 
+## Customer help and owner replies
+
+Guests open **Помощь** in the customer interface or `/help`. FAQs work without signing in or sending data. `/tg/help` uses the same feature; the bot's `/help` command and the help button in a new `/start` reply open it. Messages typed directly into the bot are not forwarded to the owner.
+
+To enable requests after migration `009_support.sql`, review the support-processing option and draft texts in **Персональные данные → Документы**, approve the actual processing arrangements (including minors), and publish a new version. Previous publications stay immutable. The independent deletion journal must be configured. This is an explicit operator action; installing code does not publish documents or activate cleanup.
+
+The owner opens **Сообщения гостей** from the desktop secondary navigation or mobile account menu. `/owner/support` supports store/status filtering, older pages, replies and closing a conversation. Managers and kitchen workers have no access. A new customer message reopens a closed conversation. Closing it does not delete it or change an order.
+
+Guests check replies through a private link saved in their browser, or the same link in the Mini App. No email, telephone number, Telegram profile or automatic support notification is collected/sent. The guest should copy their link before clearing browser storage. A link grants access to its conversation, so it must not be shared. Support is asynchronous and is not an urgent cancellation channel.
+
+Conversations expire 30 days after creation, even if there are later replies. Guests can download or erase their conversation through **Ваши данные и личная ссылка**. Owner erasure requires password confirmation and a verified request/operator procedure. Expired/erased conversations deny access immediately; activated privacy maintenance removes expired text and journals deletions for restore replay. Minimal consent evidence is separate from content. See [privacy operations](PRIVACY_OPERATIONS.md).
+
 ## When something fails
 
 - **API 404 on a newly added feature:** check that the Go binary was rebuilt.

@@ -1,0 +1,255 @@
+.support-launcher {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid #ddd;
+  border-radius: 24px;
+  background: #fff;
+  color: #282828;
+  box-shadow: 0 3px 16px #0002;
+  font: inherit;
+  font-weight: 500;
+}
+.support-dialog {
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 48px);
+  padding: 24px;
+  border: 0;
+  border-radius: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+}
+.support-dialog::backdrop {
+  background: #0005;
+}
+.support-dialog h2 {
+  margin: 0;
+}
+.support-dialog > .button {
+  margin-top: 20px;
+  width: 100%;
+}
+.support-faq details {
+  border-bottom: 1px solid #e8e8e8;
+  padding: 4px 0;
+}
+.support-faq summary {
+  cursor: pointer;
+  padding: 14px 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  font-weight: 500;
+}
+.support-faq p {
+  line-height: 1.6;
+  margin: 0 0 12px;
+}
+.support-faq a {
+  display: inline-block;
+  padding-bottom: 12px;
+}
+.support-page {
+  max-width: 800px;
+  padding-bottom: 48px;
+}
+.support-page > h1 {
+  margin-top: 24px;
+}
+.support-page > .panel {
+  margin: 20px 0;
+}
+.support-page .panel {
+  padding: 24px;
+}
+.support-thread {
+  min-width: 0;
+}
+.support-thread h2 {
+  margin-top: 0;
+}
+.support-thread > p {
+  line-height: 1.6;
+}
+.support-compose {
+  margin-top: 20px;
+}
+.support-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.support-fields label,
+.support-compose label {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0;
+}
+.support-fields textarea,
+.support-compose textarea {
+  min-height: 110px;
+  width: 100%;
+  resize: vertical;
+  box-sizing: border-box;
+  font: inherit;
+  line-height: 1.5;
+}
+.support-fields label.support-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  line-height: 1.5;
+}
+.support-consent input {
+  width: 22px;
+  min-width: 22px;
+  height: 22px;
+  margin: 0;
+}
+.support-page details {
+  margin-top: 12px;
+}
+.support-page summary {
+  min-height: 44px;
+  padding: 12px 0;
+  cursor: pointer;
+}
+.support-messages {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0;
+  margin: 24px 0;
+}
+.support-message {
+  max-width: 92%;
+  padding: 14px 16px;
+  background: #f1f3ee;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.support-message--customer {
+  align-self: flex-end;
+  background: #f4f4f4;
+}
+.support-message strong {
+  font-size: 13px;
+  font-weight: 500;
+}
+.support-message p {
+  white-space: pre-wrap;
+  line-height: 1.6;
+  margin: 8px 0;
+}
+.support-message time {
+  font-size: 12px;
+  color: #656565;
+}
+.support-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+.support-inbox {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.support-inbox-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
+.support-inbox-list li {
+  border-bottom: 1px solid #e8e8e8;
+}
+.support-inbox-list button {
+  display: grid;
+  gap: 7px;
+  text-align: left;
+  padding: 16px 12px;
+  min-height: 64px;
+  background: transparent;
+  border: 0;
+  width: 100%;
+  font: inherit;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.support-inbox-list button[aria-pressed='true'] {
+  background: #f1f3ee;
+  border-radius: 8px;
+}
+.support-inbox-list strong {
+  font-weight: 500;
+}
+.support-inbox-list small {
+  color: #686868;
+}
+.support-inbox select {
+  width: 100%;
+}
+.support-inbox textarea {
+  width: 100%;
+}
+.support-inbox-back {
+  display: none;
+}
+.support-page input,
+.support-page select {
+  max-width: 100%;
+}
+@media (max-width: 900px) {
+  .support-inbox {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .support-inbox--selected > section:first-child {
+    display: none;
+  }
+  .support-inbox-back {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+}
+@media (max-width: 480px) {
+  .support-page .panel {
+    padding: 18px;
+  }
+  .support-dialog {
+    padding: 18px;
+    max-height: calc(100dvh - 24px);
+  }
+  .support-message {
+    max-width: 100%;
+  }
+  .support-launcher {
+    right: 12px;
+    padding: 10px 14px;
+  }
+  .support-page {
+    padding-inline: 12px;
+  }
+  .support-dialog .section-top h2 {
+    font-size: 22px;
+  }
+}
+/* Keep the checkout basket action reachable below the help launcher. */
+body:has(.support-launcher) .footer {
+  padding-bottom: 88px;
+}
+@media (max-width: 900px) {
+  body:has(.cart-bar) .support-launcher {
+    bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+}

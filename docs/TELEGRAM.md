@@ -69,6 +69,12 @@ Jobs are leased, deduplicated by order/event, retried with backoff and Telegram 
 
 Netlify serves `/tg/*` through a generated HTML-only function so it can supply a narrow Telegram framing policy without changing the existing static site's DENY/CSP. It reads no customer records. Verify these headers on the eventual hosted release as well as nginx locally. The Telegram SDK is loaded only by the Telegram HTML entry.
 
+## Help and support
+
+`/help` in the bot and the help button in a fresh `/start` reply open `/tg/help`. It shares the website FAQ and private conversation feature. Replies are written in the owner inbox at `/owner/support` and read inside the Mini App using the private support link. They are not Telegram notification messages and do not reuse order-alert consent or recipient mappings. Raw messages typed into the bot are not forwarded or stored as support requests; the bot directs the guest to the form.
+
+FAQ access does not require Telegram ordering readiness. Sending a request requires separately approved published support documents and unchecked consent in the form. Support text/access have their own 30-day expiry and deletion-journal handling; see [privacy operations](PRIVACY_OPERATIONS.md#optional-customer-support). No bot reconfiguration or real messaging is performed by migration.
+
 ## API and privacy behaviour
 
 - `GET /api/telegram/config`: username/readiness only.

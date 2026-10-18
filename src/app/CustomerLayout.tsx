@@ -4,6 +4,7 @@ import { ArrowUpRight, ShoppingBag, Flame } from 'lucide-react';
 import { useMenu, useShopPath } from '@/features/catalog/MenuProvider';
 import { PickupSelector } from '@/features/locations/PickupSelector';
 import { inTelegramEntry } from '@/features/telegram/telegram';
+import { SupportWidget } from '@/features/support/SupportWidget';
 
 export function Layout({ neutral = false }: { neutral?: boolean }) {
   const location = useLocation();
@@ -76,9 +77,7 @@ export function Layout({ neutral = false }: { neutral?: boolean }) {
         <Link to="/consent">Отдельное согласие</Link>
         <span>{data?.settings.shop_name || 'Шаверма на районе'} · Самовывоз</span>
         {!neutral && (
-          <span>
-            {[data?.settings.address, data?.settings.city].filter(Boolean).join(' · ')}
-          </span>
+          <span>{[data?.settings.address, data?.settings.city].filter(Boolean).join(' · ')}</span>
         )}
         {!inTelegramEntry() && (
           <Link to="/kitchen" className="staff-link">
@@ -86,6 +85,7 @@ export function Layout({ neutral = false }: { neutral?: boolean }) {
           </Link>
         )}
       </footer>
+      <SupportWidget storeId={data?.store?.id} />
     </>
   );
 }

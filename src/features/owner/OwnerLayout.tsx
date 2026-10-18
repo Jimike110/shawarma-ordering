@@ -16,6 +16,7 @@ import {
   Users,
   ChartNoAxesCombined,
   ShieldCheck,
+  MessageCircle,
   ArrowUpRight,
 } from 'lucide-react';
 import { api, errorMessage } from '@/shared/api/client';
@@ -39,10 +40,7 @@ export function OwnerLayout() {
     navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const selected = params.get('store_id') ?? '';
-  const load = useCallback(
-    (signal: AbortSignal) => api<Store[]>('/owner/stores', { signal }),
-    [],
-  );
+  const load = useCallback((signal: AbortSignal) => api<Store[]>('/owner/stores', { signal }), []);
   const q = usePolling(load, 15000);
   const [warning, setWarning] = useState(''),
     [error, setError] = useState('');
@@ -100,6 +98,7 @@ export function OwnerLayout() {
   function selectStore(id: string, saved = false) {
     const next = new URLSearchParams(params);
     next.delete('before');
+    if (location.pathname === '/owner/support') next.delete('thread');
     if (id) next.set('store_id', id);
     else next.delete('store_id');
     allowNext.current = saved;
@@ -110,7 +109,9 @@ export function OwnerLayout() {
   const title =
     location.pathname === '/owner/privacy'
       ? 'Персональные данные'
-      : (destinations.find((d) => d.path === location.pathname)?.label ?? 'Обзор');
+      : location.pathname === '/owner/support'
+        ? 'Сообщения гостей'
+        : (destinations.find((d) => d.path === location.pathname)?.label ?? 'Обзор');
   useEffect(() => {
     document.title = title + ' · Управление бизнесом';
   }, [title]);
@@ -149,6 +150,10 @@ export function OwnerLayout() {
           </Link>
           {nav}
           <div className="owner-secondary">
+            <NavLink to={href('/owner/support')}>
+              <MessageCircle size={19} />
+              Сообщения гостей
+            </NavLink>
             <NavLink to={href('/owner/privacy')}>
               <ShieldCheck size={19} />
               Персональные данные
@@ -187,13 +192,11 @@ export function OwnerLayout() {
                 <small>Владелец · все точки</small>
               </p>
               <Link to={href('/owner/privacy')}>Персональные данные</Link>
+              <Link to={href('/owner/support')}>Сообщения гостей</Link>
               <Link to="/staff/account">Сменить пароль</Link>
               <button
                 onClick={() => {
-                  if (
-                    dirty &&
-                    !window.confirm('Есть несохранённые данные. Выйти без сохранения?')
-                  )
+                  if (dirty && !window.confirm('Есть несохранённые данные. Выйти без сохранения?'))
                     return;
                   void logout()
                     .then(() => navigate('/kitchen'))

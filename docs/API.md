@@ -231,6 +231,24 @@ Topping fields: `name`, `description`, `image`, `ingredients`, `allergens`, `ava
 
 Menu copying remaps canonical toppings/assignments into the destination, creates needed standalone offers and starts all copies unavailable. Accepted retry results remain immutable; historical order items are never rewritten.
 
+## Customer support
+
+Migration `009_support.sql` adds separate support records and immutable support-consent text. Customer requests use a random 32-byte private token in `Authorization: Bearer …`; the database stores its hash. The customer URL carries the key only in `/help#TOKEN` (or `/tg/help#TOKEN`). Numeric thread/order IDs grant no customer access. These credentials do not authenticate staff or Telegram notification APIs.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/support/config` | Support readiness and published consent/version; no customer content |
+| `POST /api/support/threads` | Create/retry with `store_id` (0 for general), `topic` (`order/menu/technical/other`), `body`, `request_key`, `consent_version`, `accepted:true` |
+| `GET /api/support/thread` | Read/export the token-authorized conversation |
+| `POST /api/support/messages` | Add/retry `body` + `request_key` to that conversation |
+| `DELETE /api/support/thread` | Journalled erasure using the private key |
+| `GET /api/owner/support` | Owner-only inbox; validated `store_id`, `status`, `before`; 50 records per page, filtered before pagination |
+| `GET /api/owner/support/{id}` | Owner-only full conversation |
+| `POST /api/owner/support/{id}` | Owner `action:reply` with `body/request_key`, or `action:close` |
+| `DELETE /api/owner/support/{id}` | Owner erasure with recent password confirmation |
+
+Messages are plain text, 1–2000 characters; each conversation allows at most 100 messages. Creation/replies are transactional and key-idempotent, including lost-response retries. A changed payload with the same key conflicts. Accepted creation retries precede current publication checks. Rate limits apply; guest keys and message bodies stay out of logs/audit payloads. No support endpoint changes orders, imports profiles or sends bot messages. Access expires 30 days from creation. Existing conversations can receive replies after new-request intake is disabled, until their expiry or erasure.
+
 ## Legacy compatibility
 
 `/api/kitchen/login`, `logout` and `session` alias current authentication. Kitchen order/product/settings aliases remain anchored to original store 1 and enforce current permissions, including DELETE.

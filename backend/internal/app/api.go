@@ -23,6 +23,15 @@ func New(store *Store, c Config) *API {
 	a := &API{Store: store, Config: c}
 	store.Telegram = c.Telegram
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/support/config", a.supportConfig)
+	mux.HandleFunc("POST /api/support/threads", a.supportCustomer)
+	mux.HandleFunc("GET /api/support/thread", a.supportCustomer)
+	mux.HandleFunc("DELETE /api/support/thread", a.supportCustomer)
+	mux.HandleFunc("POST /api/support/messages", a.supportCustomer)
+	mux.HandleFunc("GET /api/owner/support", a.ownerOnly(a.supportInbox, false))
+	mux.HandleFunc("GET /api/owner/support/{id}", a.ownerOnly(a.supportOwner, false))
+	mux.HandleFunc("POST /api/owner/support/{id}", a.ownerOnly(a.supportOwner, false))
+	mux.HandleFunc("DELETE /api/owner/support/{id}", a.ownerOnly(a.supportOwner, false))
 	mux.HandleFunc("GET /api/telegram/config", a.telegramConfig)
 	mux.HandleFunc("POST /api/telegram/session", a.telegramSession)
 	mux.HandleFunc("POST /api/telegram/checkout-intents", a.telegramIntent)

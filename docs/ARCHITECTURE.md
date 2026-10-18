@@ -23,6 +23,7 @@ src/
     owner/             # Owner navigation, accounts/store controls and reusable owner UI
     privacy/           # Public documents, owner privacy workspace and document contracts
     stores/            # Manager/owner store-settings editor
+    support/           # FAQ, private guest conversations, owner inbox and support access
     telegram/          # Memory-only customer session/permission bridge and status entry
   shared/
     api/               # HTTP client and contracts consumed across features
