@@ -1,5 +1,69 @@
 import { test, expect } from './fixtures';
 
+test('catalogue plus offers optional toppings on every addition and plain items add directly', async ({
+  page,
+  request,
+}) => {
+  const menu = await (await request.get('/api/menu')).json();
+  const optional = {
+    ...menu.products[0],
+    id: 900001,
+    name: 'Блюдо с добавками',
+    price: 300,
+    available: true,
+    options: [{ id: 'extra-cheese', label: 'Добавить сыр', price: 50 }],
+    option_groups: [],
+  };
+  const plain = { ...optional, id: 900002, name: 'Блюдо без добавок', options: [] };
+  await page.route('**/api/stores/belorusskaya-4/menu', (route) =>
+    route.fulfill({
+      json: { ...menu, accepting_orders: true, products: [optional, plain] },
+    }),
+  );
+  await page.goto('/s/belorusskaya-4');
+  const details = page.getByRole('dialog', { name: optional.name, exact: true });
+  const card = page.locator('.product-card').filter({ hasText: optional.name });
+  const add = details.getByRole('button', { name: /^В корзину ·/ });
+
+  await card.getByRole('button', { name: 'В корзину: ' + optional.name, exact: true }).click();
+  await expect(details).toBeVisible();
+  await expect(add).toBeEnabled();
+  await expect(details.getByRole('checkbox', { name: /Добавить сыр/ })).not.toBeChecked();
+  await expect(page.getByRole('button', { name: 'Открыть корзину' })).toHaveCount(0);
+  await details.getByRole('button', { name: 'Закрыть товар' }).click();
+  await expect(page.getByRole('button', { name: 'Открыть корзину' })).toHaveCount(0);
+
+  // Optional choices can be skipped, but a repeat catalogue plus must offer them again.
+  await card.getByRole('button', { name: 'В корзину: ' + optional.name, exact: true }).click();
+  await add.click();
+  await card.getByRole('button', { name: 'Добавить: ' + optional.name, exact: true }).click();
+  await expect(details).toBeVisible();
+  await details.getByRole('checkbox', { name: /Добавить сыр/ }).check();
+  await expect(add).toContainText('350');
+  await add.click();
+  await expect(card.getByLabel('Количество', { exact: true })).toHaveText('1');
+
+  // Decreasing the plain variant never opens details; its next addition still does.
+  await card.getByRole('button', { name: 'Уменьшить: ' + optional.name, exact: true }).click();
+  await expect(details).not.toBeVisible();
+  await card.getByRole('button', { name: 'В корзину: ' + optional.name, exact: true }).click();
+  await expect(details).toBeVisible();
+  await expect(details.getByRole('checkbox', { name: /Добавить сыр/ })).not.toBeChecked();
+  await details.getByRole('button', { name: 'Закрыть товар' }).click();
+
+  await page.getByRole('button', { name: 'В корзину: ' + plain.name, exact: true }).click();
+  await expect(details).not.toBeVisible();
+  await page.getByRole('button', { name: 'Добавить: ' + plain.name, exact: true }).click();
+  const plainCard = page.locator('.product-card').filter({ hasText: plain.name });
+  await expect(plainCard.getByLabel('Количество', { exact: true })).toHaveText('2');
+  await page.getByRole('button', { name: 'Открыть корзину' }).click();
+  const basket = page.getByRole('dialog', { name: 'Ваш заказ', exact: true });
+  const topped = basket.locator('.cart-line').filter({ hasText: optional.name });
+  await expect(topped).toHaveCount(1);
+  await expect(topped).toContainText('Добавить сыр');
+  await expect(basket.locator('.cart-summary')).toContainText('950');
+});
+
 test('nutrition and required sauce choices survive product editing and mobile checkout', async ({
   page,
   request,

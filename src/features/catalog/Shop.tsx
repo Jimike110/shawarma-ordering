@@ -279,7 +279,10 @@ export function Shop() {
                                 canIncrease={p.available && accepting}
                                 max={Math.min(20, qty + remaining)}
                                 name={p.name}
-                                onChange={(n) => setQuantity(p.id, n)}
+                                onChange={(n) => {
+                                  if (n > qty && p.options?.length) showDetails(p);
+                                  else setQuantity(p.id, n);
+                                }}
                               />
                             </>
                           ) : (
@@ -289,7 +292,7 @@ export function Shop() {
                               disabled={
                                 !p.available || !accepting || remaining === 0 || lines.length >= 30
                               }
-                              onClick={() => add(p)}
+                              onClick={() => (p.options?.length ? showDetails(p) : add(p))}
                             >
                               <span>{rub(p.price)}</span>
                               <Plus size={19} />
