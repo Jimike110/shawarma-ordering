@@ -3,23 +3,13 @@ import {
   lazy,
   Suspense,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  MapPin,
-  LocateFixed,
-  Search,
-  X,
-  ArrowUpRight,
-  Check,
-  Navigation,
-  Map,
-} from 'lucide-react';
+import { MapPin, LocateFixed, X, ArrowUpRight, Check, Navigation } from 'lucide-react';
 import { type Store } from '@/shared/api/types';
 import {
   directionsURL,
@@ -67,8 +57,6 @@ export function PickupPicker({
   refresh: () => void;
 }) {
   const [selected, setSelected] = useState<number | null>(current?.id ?? null);
-  const [query, setQuery] = useState('');
-  const [showMap, setShowMap] = useState(true);
   const [mapReveal, setMapReveal] = useState(0);
   const mapColumn = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<Coordinates | null>(null);
@@ -76,7 +64,6 @@ export function PickupPicker({
     [locationError, setLocationError] = useState('');
   const [now, setNow] = useState(() => new Date());
   const alive = useRef(true);
-  const searchId = useId();
   useEffect(() => {
     alive.current = true;
     const timer = setInterval(() => setNow(new Date()), 30000);
@@ -89,18 +76,6 @@ export function PickupPicker({
     () =>
       stores
         .filter((s) => s.published && !s.archived)
-        .filter((s) =>
-          [
-            s.settings.address,
-            s.settings.city,
-            s.settings.landmark,
-            s.settings.entrance,
-            s.settings.shop_name,
-          ]
-            .join(' ')
-            .toLocaleLowerCase('ru')
-            .includes(query.trim().toLocaleLowerCase('ru')),
-        )
         .map((store) => {
           const coords = storeCoordinates(store.settings);
           return {
@@ -109,7 +84,7 @@ export function PickupPicker({
           };
         })
         .sort((a, b) => (position ? (a.distance ?? Infinity) - (b.distance ?? Infinity) : 0)),
-    [stores, query, position],
+    [stores, position],
   );
   const active = choices.find(({ store }) => store.id === selected)?.store;
   useEffect(() => {
@@ -146,10 +121,7 @@ export function PickupPicker({
             nearestDistance = distance;
           }
         }
-        if (nearest) {
-          setQuery('');
-          preview(nearest);
-        }
+        if (nearest) preview(nearest);
         setLocating(false);
       },
       (e) => {
@@ -169,18 +141,13 @@ export function PickupPicker({
   }
   function preview(store: Store) {
     setSelected(store.id);
-    if (storeCoordinates(store.settings)) setShowMap(true);
     setMapReveal((value) => value + 1);
   }
   return (
-    <section
-      className={'pickup-picker' + (showMap || active ? ' pickup-with-map' : '')}
-      aria-label="Выбор точки самовывоза"
-    >
+    <section className="pickup-picker" aria-label="Выбор точки самовывоза">
       <header className="pickup-picker-header">
         <div>
           <h1>Где заберёте заказ?</h1>
-          <p>Выберите точку и перейдите к её меню.</p>
         </div>
         {close ? (
           <button
@@ -197,42 +164,9 @@ export function PickupPicker({
           </Link>
         )}
       </header>
-      <div className="pickup-tools">
-        <label className="pickup-search" htmlFor={searchId}>
-          <Search size={18} />
-          <span className="sr-only">Улица, метро или ориентир</span>
-          <input
-            id={searchId}
-            type="search"
-            placeholder="Адрес или метро"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </label>
-        <button
-          type="button"
-          className="pickup-tool-button"
-          onClick={locate}
-          disabled={locating}
-        >
-          <LocateFixed size={18} />
-          {locating ? 'Определяем…' : 'Рядом со мной'}
-        </button>
-        <button
-          type="button"
-          className="pickup-tool-button"
-          aria-pressed={showMap}
-          onClick={() => setShowMap(!showMap)}
-        >
-          <Map size={18} />
-          {showMap ? 'Скрыть карту' : 'Показать карту'}
-        </button>
-      </div>
       {(error || locationError) && (
         <div className="pickup-message" role="status">
-          {error
-            ? 'Не удалось обновить точки. Показаны последние данные. ' + error
-            : locationError}{' '}
+          {error ? 'Не удалось обновить точки. Показаны последние данные. ' + error : locationError}{' '}
           <button type="button" className="text-link" onClick={error ? refresh : locate}>
             Повторить
           </button>
@@ -245,51 +179,51 @@ export function PickupPicker({
         </p>
       )}
       <div className="pickup-body">
-        {(showMap || active) && (
-          <div className="pickup-map-column" ref={mapColumn}>
-            {showMap && (
-              <div className="pickup-map-pane">
-                <MapBoundary>
-                  <Suspense
-                    fallback={
-                      <div className="pickup-map-loading" role="status">
-                        Загружаем карту…
-                      </div>
-                    }
-                  >
-                    <PickupMap
-                      stores={choices.map((c) => c.store)}
-                      selected={selected}
-                      focusRevision={mapReveal}
-                      choose={pick}
-                      position={position}
-                    />
-                  </Suspense>
-                </MapBoundary>
-                {choices.some(({ store }) => !storeCoordinates(store.settings)) && (
-                  <p className="pickup-map-note">
-                    Не все точки отмечены на карте. Выберите адрес из списка.
-                  </p>
-                )}
-              </div>
-            )}
-            {active && (
-              <div className="pickup-map-selection">
-                <strong>{active.settings.address || active.settings.shop_name}</strong>
-                {!storeCoordinates(active.settings) && (
-                  <span>Метка на карте пока не указана.</span>
-                )}
-                <button type="button" className="button" onClick={() => onChoose(active)}>
-                  Перейти к меню
-                </button>
-              </div>
+        <div className="pickup-map-column" ref={mapColumn}>
+          <div className="pickup-map-pane">
+            <button
+              type="button"
+              className="pickup-locate-button"
+              onClick={locate}
+              disabled={locating}
+            >
+              <LocateFixed size={18} />
+              {locating ? 'Определяем…' : 'Рядом со мной'}
+            </button>
+            <MapBoundary>
+              <Suspense
+                fallback={
+                  <div className="pickup-map-loading" role="status">
+                    Загружаем карту…
+                  </div>
+                }
+              >
+                <PickupMap
+                  stores={choices.map((c) => c.store)}
+                  selected={selected}
+                  focusRevision={mapReveal}
+                  choose={pick}
+                  position={position}
+                />
+              </Suspense>
+            </MapBoundary>
+            {choices.some(({ store }) => !storeCoordinates(store.settings)) && (
+              <p className="pickup-map-note">
+                Не все точки отмечены на карте. Выберите адрес из списка.
+              </p>
             )}
           </div>
-        )}
-        <div className="pickup-store-list" aria-label="Адреса точек">
-          {position && choices.length > 0 && (
-            <p className="pickup-sort-label">Сначала ближайшие · расстояние по прямой</p>
+          {active && (
+            <div className="pickup-map-selection">
+              <strong>{active.settings.address || active.settings.shop_name}</strong>
+              {!storeCoordinates(active.settings) && <span>Метка на карте пока не указана.</span>}
+              <button type="button" className="button" onClick={() => onChoose(active)}>
+                Перейти к меню
+              </button>
+            </div>
           )}
+        </div>
+        <div className="pickup-store-list" aria-label="Адреса точек">
           {choices.map(({ store: s, distance }, index) => (
             <article
               key={s.id}
@@ -310,25 +244,18 @@ export function PickupPicker({
                     {s.settings.city}
                     {s.settings.landmark ? ' · ' + s.settings.landmark : ''}
                   </span>
-                  <span
-                    className={
-                      'pickup-intake ' +
-                      (s.accepting_orders ? 'is-accepting' : 'is-unavailable')
-                    }
-                  >
-                    {s.accepting_orders
-                      ? 'Принимаем заказы'
-                      : s.intake_message || 'Не принимаем заказы'}
-                  </span>
+                  {!s.accepting_orders && (
+                    <span className="pickup-intake">
+                      {s.intake_message || 'Не принимаем заказы'}
+                    </span>
+                  )}
                   {distance !== null && (
                     <span className="pickup-card-distance">{distanceLabel(distance)}</span>
                   )}
-                  <span className="pickup-card-action">
-                    {selected === s.id ? 'Выбрана' : 'Показать на карте'}
-                    {current?.id === s.id ? ' · Текущая точка' : ''}
-                  </span>
                 </span>
-                {selected === s.id ? <Check size={20} /> : <MapPin size={20} />}
+                <span className="pickup-choice-indicator" aria-hidden="true">
+                  {selected === s.id && <Check size={16} strokeWidth={3} />}
+                </span>
               </button>
               <details className="pickup-store-details">
                 <summary>О точке и маршрут</summary>
@@ -348,17 +275,8 @@ export function PickupPicker({
           {choices.length === 0 && (
             <div className="pickup-empty">
               <MapPin size={28} />
-              <h2>{stores.length ? 'Точки не найдены' : 'Пока нет доступных точек'}</h2>
-              <p>
-                {stores.length
-                  ? 'Попробуйте другой адрес или название метро.'
-                  : 'Загляните позже. Здесь появятся опубликованные адреса.'}
-              </p>
-              {query && (
-                <button type="button" className="button secondary" onClick={() => setQuery('')}>
-                  Сбросить поиск
-                </button>
-              )}
+              <h2>Пока нет доступных точек</h2>
+              <p>Загляните позже. Здесь появятся опубликованные адреса.</p>
             </div>
           )}
         </div>

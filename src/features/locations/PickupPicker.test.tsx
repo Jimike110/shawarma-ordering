@@ -71,17 +71,17 @@ describe('pickup selection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Перейти к меню' }));
     expect(choose).toHaveBeenCalledWith(stores[0]);
   });
-  it('searches landmarks and keeps unavailable locations labelled and browsable', () => {
+  it('keeps addresses selectable and shows availability hints only for unavailable points', () => {
     const choose = mount();
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Метро для теста' } });
-    expect(screen.queryByRole('button', { name: 'Выбрать точку: Первый адрес' })).toBeNull();
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Скрыть карту|Показать карту/ })).toBeNull();
+    expect(screen.queryByText(/Принимаем заказы|Выбрана|Текущая точка/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Выбрать точку: Первый адрес' })).toBeEnabled();
     expect(screen.getByText('Приём на паузе')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Выбрать точку: Второй адрес' }));
     expect(choose).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Перейти к меню' }));
     expect(choose).toHaveBeenCalledWith(stores[1]);
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'unknown' } });
-    expect(screen.getByText('Точки не найдены')).toBeVisible();
   });
   it('requests geolocation only on a gesture and handles denial', async () => {
     const locate = vi.fn((_ok: PositionCallback, fail: PositionErrorCallback) =>
@@ -110,16 +110,9 @@ describe('pickup selection', () => {
     const choose = mount();
     expect(locate).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Выбрать точку: Первый адрес' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Скрыть карту' }));
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Первый' } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Рядом со мной' }));
     });
-    expect(screen.getByRole('searchbox')).toHaveValue('');
-    expect(screen.getByRole('button', { name: 'Скрыть карту' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
     expect(screen.getByRole('button', { name: 'Выбрать точку: Второй адрес' })).toHaveAttribute(
       'aria-pressed',
       'true',

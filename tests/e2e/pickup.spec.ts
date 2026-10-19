@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures';
 import { mkdir } from 'node:fs/promises';
 
-test('first visit, map pins, manual search, location access and responsive picker', async ({
+test('first visit, clear address choices, location access and responsive picker', async ({
   page,
   request,
 }) => {
@@ -66,6 +66,12 @@ test('first visit, map pins, manual search, location access and responsive picke
   expect(await page.evaluate(() => (window as any).geoCalls)).toBe(0);
   await expect(page.getByRole('button', { name: 'Заказать здесь', exact: true })).toHaveCount(0);
   await expect(page.locator('.pickup-map-pin')).toHaveCount(2);
+  await expect(page.getByRole('searchbox')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Скрыть карту|Показать карту/ })).toHaveCount(0);
+  await expect(
+    page.getByText(/Принимаем заказы|Выбрана|Текущая точка/, { exact: true }),
+  ).toHaveCount(0);
+  await expect(page.locator('.pickup-choice-indicator')).toHaveCount(2);
   expect(referrers.length).toBeGreaterThan(0);
   expect(referrers.every((r) => r === new URL(page.url()).origin + '/')).toBe(true);
   await page
@@ -87,10 +93,6 @@ test('first visit, map pins, manual search, location access and responsive picke
   await expect(page.locator('.pickup-map-selection')).toContainText('Тестовая улица, 18');
   await expect(page).toHaveURL(/\/$/);
   expect(await page.evaluate(() => localStorage.getItem('shawarma-pickup-store'))).toBeNull();
-  await page.getByRole('searchbox').fill('Ориентир Б');
-  await expect(page.locator('.pickup-store-card')).toHaveCount(1);
-  await expect(page.locator('.pickup-map-pin')).toHaveCount(1);
-  await page.getByRole('searchbox').clear();
   await page
     .getByRole('button', { name: 'Выбрать точку: Тестовая улица, 18', exact: true })
     .click();
@@ -105,17 +107,14 @@ test('first visit, map pins, manual search, location access and responsive picke
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
-    const tools = page.locator('.pickup-tools');
+    const map = (await page.locator('.pickup-map-pane').boundingBox())!;
+    const locate = (await page.getByRole('button', { name: 'Рядом со мной' }).boundingBox())!;
+    expect(locate.x).toBeGreaterThanOrEqual(map.x);
+    expect(locate.x + locate.width).toBeLessThanOrEqual(map.x + map.width);
+    if (width < 800) expect(map.height).toBeGreaterThanOrEqual(260);
     expect(
-      await tools.evaluate((el) =>
-        Array.from(el.children).every((child) => {
-          const bounds = child.getBoundingClientRect(),
-            parent = el.getBoundingClientRect();
-          return bounds.left >= parent.left && bounds.right <= parent.right;
-        }),
-      ),
-    ).toBe(true);
-    await page.getByRole('searchbox').blur();
+      (await page.locator('.pickup-store-choose').first().boundingBox())!.height,
+    ).toBeGreaterThanOrEqual(56);
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: `artifacts/pickup/first-visit-${width}.png`, fullPage: true });
   }
@@ -168,8 +167,8 @@ test('header picker supports Back, Escape, reload, keyboard and map failure', as
     expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true);
     await page.screenshot({ path: `artifacts/pickup/header-dialog-${width}.png`, fullPage: false });
   }
-  await dialog.getByRole('button', { name: 'Скрыть карту', exact: true }).click();
-  await expect(dialog.locator('.pickup-map')).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: /Скрыть карту|Показать карту/ })).toHaveCount(0);
+  await expect(dialog.locator('.pickup-map')).toHaveCount(1);
   await dialog.getByRole('button', { name: 'Закрыть выбор точки' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
@@ -186,13 +185,20 @@ test('unavailable saved locations are explained and refresh does not interrupt s
   await expect(
     page.getByText('Сохранённая точка сейчас не принимает заказы.', { exact: false }),
   ).toBeVisible();
-  await page.getByRole('searchbox').fill('выбираю адрес');
+  const choice = page.getByRole('button', {
+    name: 'Выбрать точку: ' + store.settings.address,
+    exact: true,
+  });
+  await choice.click();
+  await expect(choice).toHaveAttribute('aria-pressed', 'true');
   store.accepting_orders = true;
   const refreshed = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/stores');
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await refreshed;
   await expect(page.getByRole('heading', { name: 'Где заберёте заказ?' })).toBeVisible();
-  await expect(page.getByRole('searchbox')).toHaveValue('выбираю адрес');
+  await expect(choice).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('Приём на паузе', { exact: true })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/$/);
   await page.evaluate(() => localStorage.setItem('shawarma-pickup-store', 'removed-location'));
   await page.reload();
   await expect(
@@ -281,12 +287,21 @@ test('mobile swipes scroll across the map and cards in one area, even on short s
   await page.setViewportSize({ width: 390, height: 440 });
   await page.goto('/s/belorusskaya-4?pickup=1');
   const dialog = page.getByRole('dialog', { name: 'Где заберёте заказ?' });
-  await dialog.getByRole('searchbox').fill('Тестовый адрес, 10');
-  await expect(dialog.locator('.pickup-store-choose')).toHaveCount(1);
-  await dialog.locator('.pickup-store-choose').scrollIntoViewIfNeeded();
-  await expect(dialog.locator('.pickup-store-choose')).toBeInViewport();
-  await dialog.getByRole('button', { name: 'Скрыть карту', exact: true }).click();
-  await expect(dialog.locator('.pickup-map')).toHaveCount(0);
+  const last = dialog.getByRole('button', {
+    name: 'Выбрать точку: Тестовый адрес, 10',
+    exact: true,
+  });
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport();
+  await last.click();
+  await expect(last).toHaveAttribute('aria-pressed', 'true');
+  await dialog
+    .getByRole('button', { name: 'Перейти к меню', exact: true })
+    .scrollIntoViewIfNeeded();
+  await expect(
+    dialog.getByRole('button', { name: 'Перейти к меню', exact: true }),
+  ).toBeInViewport();
+  await expect(dialog.locator('.pickup-map')).toHaveCount(1);
 });
 
 test('map movement is explicit on touch screens and can be returned to page scrolling', async ({
