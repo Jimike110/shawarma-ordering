@@ -105,8 +105,12 @@ test('customizations have independent quantities, correct totals, and historic r
     await mutate(request, 'products/' + original.id, changed);
     await page.goto('/');
     await page.getByRole('button', { name: 'В корзину: Классическая' }).click();
-    await page.getByRole('button', { name: 'Подробнее: Классическая' }).click();
     const dialog = page.getByRole('dialog', { name: 'Классическая' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: /В корзину ·/ }).click();
+    await expect(dialog).not.toBeVisible();
+    await page.getByRole('button', { name: 'Добавить: Классическая', exact: true }).click();
+    await expect(dialog).toBeVisible();
     await expect(dialog).toContainText('Тест: пшеница');
     await dialog.getByLabel('Дополнительный сыр').check();
     await dialog.getByRole('button', { name: /В корзину ·/ }).click();
