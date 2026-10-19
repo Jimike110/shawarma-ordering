@@ -132,7 +132,24 @@ export function PickupPicker({
     navigator.geolocation.getCurrentPosition(
       (p) => {
         if (!alive.current) return;
-        setPosition({ latitude: p.coords.latitude, longitude: p.coords.longitude });
+        const position = { latitude: p.coords.latitude, longitude: p.coords.longitude };
+        setPosition(position);
+        let nearest: Store | undefined;
+        let nearestDistance = Infinity;
+        for (const store of stores) {
+          if (!store.published || store.archived) continue;
+          const coords = storeCoordinates(store.settings);
+          if (!coords) continue;
+          const distance = distanceMetres(position, coords);
+          if (distance < nearestDistance) {
+            nearest = store;
+            nearestDistance = distance;
+          }
+        }
+        if (nearest) {
+          setQuery('');
+          preview(nearest);
+        }
         setLocating(false);
       },
       (e) => {

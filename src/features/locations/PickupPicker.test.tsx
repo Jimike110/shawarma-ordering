@@ -99,4 +99,37 @@ describe('pickup selection', () => {
     expect(screen.getByText(/Доступ к геопозиции не разрешён/)).toBeVisible();
     expect(screen.getByRole('button', { name: 'Выбрать точку: Первый адрес' })).toBeEnabled();
   });
+  it('selects the nearest mapped point after location access without entering its menu', async () => {
+    const locate = vi.fn((ok: PositionCallback) =>
+      ok({ coords: { latitude: 59.94001, longitude: 30.50001 } } as GeolocationPosition),
+    );
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: { getCurrentPosition: locate },
+    });
+    const choose = mount();
+    expect(locate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Выбрать точку: Первый адрес' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Скрыть карту' }));
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Первый' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Рядом со мной' }));
+    });
+    expect(screen.getByRole('searchbox')).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Скрыть карту' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Выбрать точку: Второй адрес' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Выбрать точку: Первый адрес' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    expect(choose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Перейти к меню' }));
+    expect(choose).toHaveBeenCalledWith(stores[1]);
+  });
 });

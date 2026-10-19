@@ -78,6 +78,14 @@ test('first visit, map pins, manual search, location access and responsive picke
   await page.getByRole('button', { name: 'Рядом со мной' }).click();
   await expect(page.locator('.pickup-store-card').first()).toContainText('Тестовая улица, 18');
   await expect(page.locator('.pickup-card-distance').first()).toContainText('по прямой');
+  await expect(
+    page.getByRole('button', { name: 'Выбрать точку: Тестовая улица, 18', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    page.getByRole('button', { name: 'Выбрать точку на карте: Тестовая улица, 18', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.pickup-map-selection')).toContainText('Тестовая улица, 18');
+  await expect(page).toHaveURL(/\/$/);
   expect(await page.evaluate(() => localStorage.getItem('shawarma-pickup-store'))).toBeNull();
   await page.getByRole('searchbox').fill('Ориентир Б');
   await expect(page.locator('.pickup-store-card')).toHaveCount(1);
