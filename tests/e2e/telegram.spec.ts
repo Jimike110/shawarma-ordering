@@ -113,6 +113,42 @@ test('Telegram checkout preserves the exact intent on a lost response and opens 
   expect(await page.evaluate(() => sessionStorage.getItem('__telegram__initParams'))).toBeNull();
 });
 
+test('An unanswered Telegram permission prompt can be cancelled without a late grant opting in', async ({
+  page,
+}) => {
+  await mockTelegram(page);
+  let submissions = 0;
+  let identities = 0;
+  page.on('request', (r) => {
+    if (r.url().includes('/api/telegram/session')) identities++;
+  });
+  await page.route('**/api/orders', (r) => {
+    submissions++;
+    expect(r.request().postDataJSON().telegram).toEqual({});
+    return r.fulfill({ status: 503, json: { error: 'Synthetic unavailable response' } });
+  });
+  await page.goto('/tg/s/belorusskaya-4');
+  await page.getByRole('button', { name: 'В корзину: Классическая' }).click();
+  await page.getByRole('button', { name: 'Открыть корзину' }).click();
+  await page.getByRole('button', { name: 'Оформить заказ' }).click();
+  await page.evaluate(() => {
+    window.Telegram!.WebApp!.requestWriteAccess = (callback) => {
+      (window as any).permissionTestCallback = callback;
+    };
+  });
+  const alerts = page.getByRole('checkbox', { name: /Получать уведомления/ });
+  // It stays unchecked until Telegram grants permission.
+  await alerts.click();
+  await expect(page.getByRole('button', { name: /Заказать ·/ })).toBeDisabled();
+  await page.getByRole('button', { name: 'Продолжить без уведомлений', exact: true }).click();
+  await page.evaluate(() => (window as any).permissionTestCallback(true));
+  await expect(alerts).not.toBeChecked();
+  await page.getByRole('button', { name: /Заказать ·/ }).click();
+  await expect(page.getByRole('button', { name: /Повторить отправку/ })).toBeVisible();
+  expect(submissions).toBe(1);
+  expect(identities).toBe(0);
+});
+
 test('Telegram permission denial keeps number-only checkout available and responsive', async ({
   page,
 }) => {

@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Check, CheckCheck, Clock3, CookingPot, Copy, RefreshCw, X } from 'lucide-react';
 import { api, ApiError, errorMessage } from '@/shared/api/client';
-import { telegramHeaders, resetTelegramSession } from '@/features/telegram/telegram';
+import { telegramApi, resetTelegramSession } from '@/features/telegram/telegram';
 import { saveOrder } from '@/features/orders/orderHistory';
 import { usePolling } from '@/shared/hooks/usePolling';
 import { Loading, Notice } from '@/shared/ui/Feedback';
@@ -12,8 +12,7 @@ import { type Order, type Status } from '@/shared/api/types';
 
 const steps: Status[] = ['new', 'preparing', 'ready', 'completed'];
 
-const isComplete = (order: Order) =>
-  order.status === 'completed' || order.status === 'cancelled';
+const isComplete = (order: Order) => order.status === 'completed' || order.status === 'cancelled';
 
 export function Tracking({ telegramHandle }: { telegramHandle?: string } = {}) {
   const location = useLocation();
@@ -28,10 +27,9 @@ export function Tracking({ telegramHandle }: { telegramHandle?: string } = {}) {
       let order: Order;
       try {
         order = telegram
-          ? await api<Order>('/telegram/orders/' + encodeURIComponent(token), {
+          ? await telegramApi<Order>('/telegram/orders/' + encodeURIComponent(token), {
               signal,
               credentials: 'omit',
-              headers: await telegramHeaders(),
             })
           : await api<Order>('/orders/' + encodeURIComponent(token), { signal });
       } catch (e) {
@@ -115,9 +113,7 @@ export function Tracking({ telegramHandle }: { telegramHandle?: string } = {}) {
   }
   return (
     <main className="container tracking">
-      <div
-        className={'tracking-card ' + (ready ? 'is-ready' : cancelled ? 'is-cancelled' : '')}
-      >
+      <div className={'tracking-card ' + (ready ? 'is-ready' : cancelled ? 'is-cancelled' : '')}>
         <div className="eyebrow">
           {closed ? 'ВАШ ЗАКАЗ' : ready ? 'ГОТОВО К ВЫДАЧЕ' : 'ГОТОВИМ ДЛЯ ВАС'}
         </div>
@@ -190,8 +186,8 @@ export function Tracking({ telegramHandle }: { telegramHandle?: string } = {}) {
         )}
         {late && (
           <Notice kind="warning">
-            Готовим дольше, чем ожидали. Дождитесь статуса «Можно забирать» — указанное время
-            было ориентировочным.
+            Готовим дольше, чем ожидали. Дождитесь статуса «Можно забирать» — указанное время было
+            ориентировочным.
           </Notice>
         )}
         {error && (
@@ -216,11 +212,13 @@ export function Tracking({ telegramHandle }: { telegramHandle?: string } = {}) {
             <p className="fine-print">
               {unsubscribed
                 ? 'Уведомления отключены. Доступ через Telegram закрыт; личная квитанция в истории браузера сохраняется по своему сроку.'
-                : order.telegram_delivery === 'failed'
-                  ? 'Сообщение не доставлено. Следите за готовностью на этой странице.'
-                  : order.telegram_delivery === 'pending'
-                    ? 'Сообщение ожидает отправки. Статус на этой странице обновляется независимо.'
-                    : 'Уведомления включены. Доставка и звук зависят от Telegram и устройства.'}
+                : order.telegram_delivery === 'skipped'
+                  ? 'Отправка этого уведомления уже не актуальна. Текущий статус показан на странице.'
+                  : order.telegram_delivery === 'failed'
+                    ? 'Сообщение не доставлено. Следите за готовностью на этой странице.'
+                    : order.telegram_delivery === 'pending'
+                      ? 'Сообщение ожидает отправки. Статус на этой странице обновляется независимо.'
+                      : 'Уведомления включены. Доставка и звук зависят от Telegram и устройства.'}
             </p>
             {!unsubscribed && (
               <button
@@ -229,14 +227,10 @@ export function Tracking({ telegramHandle }: { telegramHandle?: string } = {}) {
                 onClick={() => {
                   setStopping(true);
                   setStopError('');
-                  void telegramHeaders()
-                    .then((headers) =>
-                      api('/telegram/orders/' + encodeURIComponent(token), {
-                        method: 'DELETE',
-                        credentials: 'omit',
-                        headers,
-                      }),
-                    )
+                  void telegramApi('/telegram/orders/' + encodeURIComponent(token), {
+                    method: 'DELETE',
+                    credentials: 'omit',
+                  })
                     .then(() => {
                       setUnsubscribed(true);
                       resetTelegramSession();
@@ -257,9 +251,7 @@ export function Tracking({ telegramHandle }: { telegramHandle?: string } = {}) {
               {copied ? 'Ссылка скопирована' : 'Сохранить личную ссылку'}
             </button>
             {copyError && <Notice kind="warning">{copyError}</Notice>}
-            <p className="fine-print">
-              Тот, у кого есть эта ссылка, сможет видеть статус заказа.
-            </p>
+            <p className="fine-print">Тот, у кого есть эта ссылка, сможет видеть статус заказа.</p>
           </>
         )}
       </div>

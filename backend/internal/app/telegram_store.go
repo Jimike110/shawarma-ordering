@@ -79,6 +79,8 @@ func enqueueTelegram(ctx context.Context, tx *sql.Tx, id int64, event string) er
 
 // A recipient never appears in the journal: its replay target is the order ID.
 func eraseTelegram(ctx context.Context, tx *sql.Tx, id int64) error {
+	// Independently requested command replies have their own short lifecycle.
+	// /stop erases them using separate, replayable journal targets.
 	_, e := tx.ExecContext(ctx, `DELETE FROM telegram_sessions WHERE recipient IN (SELECT recipient FROM telegram_subscriptions WHERE order_id=$1)`, id)
 	if e == nil {
 		_, e = tx.ExecContext(ctx, `DELETE FROM telegram_intents WHERE recipient IN (SELECT recipient FROM telegram_subscriptions WHERE order_id=$1)`, id)

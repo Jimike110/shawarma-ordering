@@ -69,6 +69,17 @@ func TestTelegramLaunchValidation(t *testing.T) {
 
 type telegramTransport func(*http.Request) (*http.Response, error)
 
+// Explicitly advance synthetic sender gates; production never bypasses them.
+func telegramDispatchNow(t *testing.T, s *Store) {
+	t.Helper()
+	if _, e := s.DB.Exec("UPDATE telegram_health SET last_dispatch=NULL,next_send_at=NULL,cooldown_until=NULL"); e != nil {
+		t.Fatal(e)
+	}
+	if _, e := s.DB.Exec("DELETE FROM telegram_chat_limits"); e != nil {
+		t.Fatal(e)
+	}
+}
+
 func (f telegramTransport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 func telegramTestAPI(t *testing.T) (*API, *Store, *[]map[string]any) {
 	t.Helper()
@@ -119,6 +130,13 @@ func telegramTestSession(t *testing.T, a *API, id int64) string {
 	return out.Token
 }
 func telegramTestCheckout(t *testing.T, a *API, s *Store, token string) (Checkout, Order) {
+	c, o := telegramTestQueuedCheckout(t, a, s, token)
+	if _, e := a.DispatchTelegram(context.Background(), 1); e != nil {
+		t.Fatal(e)
+	}
+	return c, o
+}
+func telegramTestQueuedCheckout(t *testing.T, a *API, s *Store, token string) (Checkout, Order) {
 	t.Helper()
 	c := checkout()
 	c.RequestKey = hex.EncodeToString([]byte(randomToken()))[:48]
@@ -223,7 +241,7 @@ func TestTelegramOutboxFailureAndStaleEvents(t *testing.T) {
 	a.Config.Telegram.Client = &http.Client{Transport: telegramTransport(func(*http.Request) (*http.Response, error) {
 		return &http.Response{StatusCode: 429, Body: io.NopCloser(strings.NewReader(`{"ok":false,"error_code":429,"parameters":{"retry_after":600}}`)), Header: make(http.Header)}, nil
 	})}
-	_, _ = s.DB.Exec("UPDATE telegram_health SET last_dispatch=NULL")
+	telegramDispatchNow(t, s)
 	if _, e := a.DispatchTelegram(ctx, 1); e != nil {
 		t.Fatal(e)
 	}
@@ -236,7 +254,7 @@ func TestTelegramOutboxFailureAndStaleEvents(t *testing.T) {
 		t.Fatal(e)
 	}
 	_, _ = s.DB.Exec("UPDATE telegram_outbox SET next_at=now() WHERE order_id=$1", o.ID)
-	_, _ = s.DB.Exec("UPDATE telegram_health SET last_dispatch=NULL")
+	telegramDispatchNow(t, s)
 	if _, e := a.DispatchTelegram(ctx, 1); e != nil {
 		t.Fatal(e)
 	}
@@ -321,7 +339,7 @@ func TestTelegramDeliveryFailureConcurrentRecovery(t *testing.T) {
 		t.Fatal("transport failure lost accepted order")
 	}
 	_, _ = s.DB.Exec("UPDATE telegram_outbox SET next_at=now(),lease='orphan',lease_until=now()-interval '1 second' WHERE order_id=$1", order.ID)
-	_, _ = s.DB.Exec("UPDATE telegram_health SET last_dispatch=NULL")
+	telegramDispatchNow(t, s)
 	var mu sync.Mutex
 	calls := 0
 	a.Config.Telegram.Client = &http.Client{Transport: telegramTransport(func(*http.Request) (*http.Response, error) {

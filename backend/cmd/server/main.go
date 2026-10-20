@@ -43,23 +43,7 @@ func main() {
 	telegramDone := make(chan struct{})
 	go func() {
 		defer close(telegramDone)
-		if !config.Telegram.Enabled {
-			return
-		}
-		ticker := time.NewTicker(time.Minute)
-		defer ticker.Stop()
-		for {
-			job, finish := context.WithTimeout(maintenanceContext, 20*time.Second)
-			if _, err := api.DispatchTelegram(job, 10); err != nil && maintenanceContext.Err() == nil {
-				log.Printf("Telegram dispatch unavailable (%T)", err)
-			}
-			finish()
-			select {
-			case <-maintenanceContext.Done():
-				return
-			case <-ticker.C:
-			}
-		}
+		api.RunTelegramWorker(maintenanceContext)
 	}()
 	maintenanceDone := make(chan struct{})
 	go func() {

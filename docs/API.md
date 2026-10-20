@@ -6,6 +6,14 @@ All routes below include `/api`. JSON bodies require `Content-Type: application/
 
 Prices are integer rubles. Timestamps are ISO/RFC3339 values; use Moscow time for business-date reporting.
 
+## Telegram delivery administration
+
+The owner overview uses `GET /api/owner/telegram/health` for business-wide `configured`, `bot_username`, `pending`, `failed`, `oldest_pending_at`, `last_dispatch_at`, `last_sent_at`, `error_code`, `last_error_at`, `paused_code` and `cooldown_until`. Counts exclude expired order access and command replies. This reveals no recipient IDs or customer content.
+
+`POST /api/owner/telegram/recover` accepts `{"retry_failed":false}`. It requires owner access, the configured Origin and password confirmation within five minutes. It verifies `getMe` against the configured bot username before resuming a configuration pause. Set `retry_failed:true` to requeue still-eligible failed jobs. It cannot restore erased subscriptions, bypass Telegram cooldowns or interrupt a live dispatch lease; those conflicts return 409. Repeated recovery does not duplicate outbox rows. Ambiguous external delivery can still result in a repeated message.
+
+Checkout/status endpoints and the Telegram webhook enqueue work without waiting for Bot API delivery. The VPS worker sends it asynchronously; Netlify requires its opt-in scheduled dispatcher. `/start`, `/help` and fallback replies use that same queue and limits. See [Telegram operations](TELEGRAM.md#dispatch-and-hosting).
+
 ## Authentication and errors
 
 Staff authentication uses the HttpOnly `staff_session` cookie, scoped to `/api`, SameSite=Strict and Secure on HTTPS. Send cookies with same-origin requests. Staff mutations/login require `Origin` to equal `PUBLIC_ORIGIN` exactly.

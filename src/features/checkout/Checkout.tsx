@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Banknote, Check, Clock3 } from 'lucide-react';
 import { api, ApiError, errorMessage, json } from '@/shared/api/client';
@@ -20,6 +20,8 @@ import {
   telegramClosingConfirmation,
   telegramHeaders,
   telegramApp,
+  telegramApi,
+  invalidateTelegramSession,
 } from '@/features/telegram/telegram';
 
 export function Checkout() {
@@ -51,6 +53,8 @@ export function Checkout() {
     [error, setError] = useState('');
   const [telegramVersion, setTelegramVersion] = useState<number | null>(null);
   const [permissionBusy, setPermissionBusy] = useState(false);
+  const permissionRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => permissionRequest.current?.abort(), []);
   const [telegramNotice, setTelegramNotice] = useState('');
   const submitting = useRef(false),
     navigate = useNavigate();
@@ -82,7 +86,8 @@ export function Checkout() {
     : cartTotal(lines, menu.products);
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (submitting.current || !menu || (!pending && (invalid || !accepting))) return;
+    if (submitting.current || permissionBusy || !menu || (!pending && (invalid || !accepting)))
+      return;
     if (
       !pending &&
       (!privacy || ((name.trim() || note.trim()) && acceptedVersion !== privacy.id))
@@ -108,7 +113,7 @@ export function Checkout() {
       if ((!pending && telegramVersion !== null) || pending?.payload.telegram?.intent_id)
         headers = await telegramHeaders();
       if (!pending && telegramVersion !== null)
-        telegram = await api<{ intent_id: string }>('/telegram/checkout-intents', {
+        telegram = await telegramApi<{ intent_id: string }>('/telegram/checkout-intents', {
           method: 'POST',
           credentials: 'omit',
           headers,
@@ -119,6 +124,7 @@ export function Checkout() {
             accepted: true,
           }),
         });
+      if (!pending && telegramVersion !== null) headers = await telegramHeaders();
     } catch (e) {
       // An accepted frozen retry must work even if Telegram launch authentication expired.
       if (!pending) {
@@ -176,6 +182,8 @@ export function Checkout() {
       );
     } catch (e) {
       setError(errorMessage(e));
+      if (e instanceof ApiError && e.status === 401 && attempt.payload.telegram?.intent_id)
+        invalidateTelegramSession();
       // A definitive rejection is safe to edit; a lost response must reuse the exact payload.
       if (
         e instanceof ApiError &&
@@ -250,8 +258,8 @@ export function Checkout() {
               />
             </label>
             <p className="fine-print">
-              В комментарии — только пожелания к приготовлению. Не указывайте сведения о
-              здоровье, платёжные данные и данные других людей.
+              В комментарии — только пожелания к приготовлению. Не указывайте сведения о здоровье,
+              платёжные данные и данные других людей.
             </p>
             {privacy && (
               <label className="privacy-check">
@@ -287,8 +295,8 @@ export function Checkout() {
               ) : (
                 <Link to="/privacy">Политика обработки данных</Link>
               )}
-              . Необязательные поля удаляются через 7 дней после закрытия; личная квитанция —
-              через год.
+              . Необязательные поля удаляются через 7 дней после закрытия; личная квитанция — через
+              год.
             </p>
           </section>
           <section className="panel checkout-section">
@@ -328,8 +336,12 @@ export function Checkout() {
                         }
                         setPermissionBusy(true);
                         setTelegramNotice('');
-                        void requestTelegramMessages()
+                        const controller = new AbortController();
+                        permissionRequest.current?.abort();
+                        permissionRequest.current = controller;
+                        void requestTelegramMessages(controller.signal)
                           .then((allowed) => {
+                            if (controller.signal.aborted) return;
                             if (allowed) setTelegramVersion(privacy.id);
                             else {
                               setTelegramVersion(null);
@@ -338,12 +350,15 @@ export function Checkout() {
                               );
                             }
                           })
-                          .catch(() =>
-                            setTelegramNotice(
-                              'Не удалось запросить разрешение. Повторите или продолжите без уведомлений.',
-                            ),
-                          )
-                          .finally(() => setPermissionBusy(false));
+                          .catch(() => {
+                            if (!controller.signal.aborted)
+                              setTelegramNotice(
+                                'Не удалось запросить разрешение. Повторите или продолжите без уведомлений.',
+                              );
+                          })
+                          .finally(() => {
+                            if (permissionRequest.current === controller) setPermissionBusy(false);
+                          });
                       }}
                     />
                     <span>
@@ -359,29 +374,42 @@ export function Checkout() {
                     </span>
                   </label>
                   <p className="fine-print">
-                    Заказ принят, готов к выдаче или отменён. Доставка и звук
-                    зависят от настроек Telegram и устройства. Отключить: /stop в боте или на
-                    странице заказа.
+                    Заказ принят, готов к выдаче или отменён. Доставка и звук зависят от настроек
+                    Telegram и устройства. Отключить: /stop в боте или на странице заказа.
                   </p>
                 </>
               ) : (
                 <p>Отдельное согласие Telegram ещё не опубликовано.</p>
               )}
-              {permissionBusy && <p role="status">Ожидаем разрешение Telegram…</p>}
+              {permissionBusy && (
+                <div>
+                  <p role="status">Ожидаем разрешение Telegram…</p>
+                  <button
+                    type="button"
+                    className="button secondary"
+                    onClick={() => {
+                      permissionRequest.current?.abort();
+                      setTelegramVersion(null);
+                      setPermissionBusy(false);
+                      setTelegramNotice('Можно продолжить заказ без уведомлений.');
+                    }}
+                  >
+                    Продолжить без уведомлений
+                  </button>
+                </div>
+              )}
               {telegramNotice && <p role="status">{telegramNotice}</p>}
             </section>
           )}
           {pending && !busy && (
             <Notice kind="warning">
-              Подтверждение ещё не получено. Повторите отправку: состав и сумма сохранятся,
-              второй заказ не создастся.
+              Подтверждение ещё не получено. Повторите отправку: состав и сумма сохранятся, второй
+              заказ не создастся.
             </Notice>
           )}
           {error && <Notice>{error}</Notice>}
           {menuError && <Notice>Не удалось обновить меню. {menuError}</Notice>}
-          {!pending && invalid && (
-            <Notice>Удалите недоступные товары или опции из корзины.</Notice>
-          )}
+          {!pending && invalid && <Notice>Удалите недоступные товары или опции из корзины.</Notice>}
           {!pending && !accepting && (
             <Notice kind="warning">{menu.intake_message || menu.settings.pause_message}</Notice>
           )}

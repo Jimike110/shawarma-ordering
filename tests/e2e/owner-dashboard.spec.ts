@@ -77,6 +77,83 @@ test('owner routes, shared scope and responsive screens survive refresh and Back
   await expect(page.locator('.owner-account summary')).toBeFocused();
 });
 
+test('Telegram health keeps stale results and resumes a confirmed recovery once on mobile', async ({
+  page,
+  request,
+}) => {
+  await owner(page, request);
+  let stale = false;
+  let recovered = false;
+  await page.route('**/api/owner/telegram/health', (r) =>
+    stale
+      ? r.fulfill({ status: 503, json: { error: 'Синтетическая ошибка обновления' } })
+      : r.fulfill({
+          json: {
+            configured: true,
+            bot_username: 'FixtureBot',
+            pending: 3,
+            failed: 2,
+            paused_code: recovered ? '' : 'delivery_401',
+            error_code: recovered ? '' : 'delivery_401',
+            last_error_at: '2026-10-19T10:00:00Z',
+            last_sent_at: null,
+            cooldown_until: null,
+            oldest_pending_at: '2026-10-19T00:00:00Z',
+          },
+        }),
+  );
+  let calls = 0;
+  // Real owner/role/password checks are covered by PostgreSQL integration tests.
+  // Keep this UI replay test from consuming the suite's shared confirmation limit.
+  await page.route('**/api/auth/reauthenticate', (r) => {
+    expect(r.request().postDataJSON()).toEqual({ password: process.env.E2E_KITCHEN_PASSWORD });
+    return r.fulfill({ json: { confirmed: true } });
+  });
+  await page.route('**/api/owner/telegram/recover', (r) => {
+    calls++;
+    expect(r.request().postDataJSON()).toEqual({ retry_failed: true });
+    if (calls === 1)
+      return r.fulfill({
+        status: 403,
+        json: { error: 'Подтвердите пароль.', code: 'reauthentication_required' },
+      });
+    recovered = true;
+    return r.fulfill({ json: { ok: true, retried: 2 } });
+  });
+  await page.goto('/owner');
+  const panel = page
+    .locator('section.owner-section')
+    .filter({ has: page.getByRole('heading', { name: 'Уведомления Telegram', exact: true }) });
+  await expect(panel.getByText('@FixtureBot')).toBeVisible();
+  await mkdir('artifacts/telegram-review', { recursive: true });
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await fits(page);
+    await panel.screenshot({ path: `artifacts/telegram-review/owner-health-${width}.png` });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  stale = true;
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  // Simulate a browser return even when the headless document was already visible.
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(panel.getByText(/Показаны данные на/)).toBeVisible();
+  await expect(panel.getByText('@FixtureBot')).toBeVisible();
+  stale = false;
+  await panel.getByRole('button', { name: 'Повторить', exact: true }).click();
+  await expect(panel.getByText(/Показаны данные на/)).not.toBeVisible();
+  await panel.getByRole('checkbox').check();
+  page.once('dialog', (dialog) => dialog.accept());
+  await panel.getByRole('button', { name: 'Проверить подключение и возобновить' }).click();
+  const password = page.getByRole('dialog', { name: 'Подтвердите пароль', exact: true });
+  await expect(password).toBeVisible();
+  await password.getByLabel('Ваш пароль').fill(process.env.E2E_KITCHEN_PASSWORD!);
+  await password.getByRole('button', { name: 'Подтвердить', exact: true }).click();
+  await expect(password).not.toBeVisible();
+  await expect(panel.getByText(/Отправка приостановлена/)).not.toBeVisible();
+  await expect(panel.getByRole('checkbox')).not.toBeChecked();
+  expect(calls).toBe(2);
+});
+
 test('store creation selects its unpublished draft without an unsaved-changes prompt', async ({
   page,
   request,

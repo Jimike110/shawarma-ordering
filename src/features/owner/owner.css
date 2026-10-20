@@ -1,4 +1,7 @@
 /* Owner workspace only: customer and shift screens keep their existing layout. */
+.owner-telegram-health {
+  overflow-wrap: anywhere;
+}
 .owner-shell {
   --owner-border: #e8e8ec;
   min-height: 100dvh;

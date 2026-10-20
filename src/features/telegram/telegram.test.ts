@@ -4,6 +4,7 @@ import {
   requestTelegramMessages,
   resetTelegramSession,
   telegramToken,
+  telegramApi,
 } from '@/features/telegram/telegram';
 
 afterEach(() => {
@@ -31,6 +32,69 @@ function launch(granted = true) {
 }
 
 describe('Telegram customer sessions', () => {
+  it('times out unanswered permission and ignores a late grant', async () => {
+    launch();
+    vi.useFakeTimers();
+    let callback: (granted: boolean) => void = () => {};
+    window.Telegram!.WebApp!.requestWriteAccess = (cb) => {
+      callback = cb;
+    };
+    const result = requestTelegramMessages();
+    const rejected = expect(result).rejects.toThrow('Telegram не ответил');
+    await vi.advanceTimersByTimeAsync(15001);
+    await rejected;
+    callback(true);
+    await expect(result).rejects.toThrow('Telegram не ответил');
+  });
+  it('can cancel permission without accepting a late response', async () => {
+    launch();
+    let callback: (granted: boolean) => void = () => {};
+    window.Telegram!.WebApp!.requestWriteAccess = (cb) => {
+      callback = cb;
+    };
+    const controller = new AbortController();
+    const result = requestTelegramMessages(controller.signal);
+    controller.abort();
+    callback(true);
+    await expect(result).rejects.toMatchObject({ name: 'AbortError' });
+  });
+  it('replaces a server-revoked memory token and retries only once', async () => {
+    launch();
+    let sessions = 0;
+    let reads = 0;
+    const fetcher = vi.fn().mockImplementation(async (path: string) => {
+      if (path.endsWith('/session'))
+        return new Response(
+          JSON.stringify({
+            token: 'token-' + ++sessions,
+            expires_at: new Date(Date.now() + 1800000).toISOString(),
+          }),
+          { status: 201 },
+        );
+      reads++;
+      return reads === 1
+        ? new Response('{}', { status: 401 })
+        : new Response('{"number":123}', { status: 200 });
+    });
+    vi.stubGlobal('fetch', fetcher);
+    expect(
+      await telegramApi('/telegram/orders/handle', {
+        headers: { authorization: 'Bearer stale-token' },
+      }),
+    ).toEqual({ number: 123 });
+    expect(sessions).toBe(2);
+    expect(reads).toBe(2);
+    expect(fetcher.mock.calls[1][1].headers.get('Authorization')).toBe('Bearer token-1');
+    expect(fetcher.mock.calls[3][1].headers.get('Authorization')).toBe('Bearer token-2');
+  });
+  it('does not repeatedly authenticate an expired launch on every tracking poll', async () => {
+    launch();
+    const fetcher = vi.fn().mockResolvedValue(new Response('{}', { status: 401 }));
+    vi.stubGlobal('fetch', fetcher);
+    await expect(telegramToken()).rejects.toThrow();
+    await expect(telegramToken()).rejects.toThrow('Вход Telegram истёк');
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
   it('does not authenticate ordinary browsing or request permission automatically', () => {
     const fetcher = vi.fn();
     vi.stubGlobal('fetch', fetcher);

@@ -20,7 +20,7 @@ func main() {
 		log.Fatal("Database unavailable")
 	}
 	defer s.DB.Close()
-	n, e := app.New(s, c).DispatchTelegram(ctx, 10)
+	n, e := app.New(s, c).DispatchTelegram(ctx, 50)
 	if e != nil {
 		log.Fatalf("Dispatch failed (%T)", e)
 	}

@@ -129,7 +129,7 @@ export type Status = 'new' | 'preparing' | 'ready' | 'completed' | 'cancelled';
 
 export interface Order {
   telegram_handle?: string;
-  telegram_delivery?: 'pending' | 'sent' | 'failed';
+  telegram_delivery?: 'pending' | 'sent' | 'failed' | 'skipped';
   id?: number;
   number: number;
   name?: string;

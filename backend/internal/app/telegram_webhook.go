@@ -2,17 +2,14 @@ package app
 
 import (
 	"crypto/hmac"
+	"encoding/json"
+	"fmt"
 	"net/http"
-
 	"strconv"
 	"strings"
-
-	"encoding/json"
-	"net/url"
 )
 
 func (a *API) telegramWebhook(w http.ResponseWriter, r *http.Request) {
-	// Keep withdrawal/block handling available while sending/order intake is disabled.
 	if len(a.Config.Telegram.WebhookSecret) < 32 || !hmac.Equal([]byte(r.Header.Get("X-Telegram-Bot-Api-Secret-Token")), []byte(a.Config.Telegram.WebhookSecret)) {
 		fail(w, problem(403, "Недопустимый запрос."))
 		return
@@ -36,11 +33,25 @@ func (a *API) telegramWebhook(w http.ResponseWriter, r *http.Request) {
 			} `json:"new_chat_member"`
 		} `json:"my_chat_member"`
 	}
-	// Telegram adds fields; accept known fields without persisting the full update.
 	r.Body = http.MaxBytesReader(w, r.Body, 32<<10)
 	if json.NewDecoder(r.Body).Decode(&in) != nil || in.ID < 1 {
 		fail(w, problem(400, "Некорректное обновление."))
 		return
+	}
+	var recipient int64
+	fields := []string{}
+	command := ""
+	if in.Message != nil && in.Message.Chat.Type == "private" && in.Message.Chat.ID > 0 {
+		fields = strings.Fields(in.Message.Text)
+		if len(fields) > 0 {
+			command = strings.Split(fields[0], "@")[0]
+		}
+		if command == "/stop" {
+			recipient = in.Message.Chat.ID
+		}
+	}
+	if in.Membership != nil && in.Membership.Chat.Type == "private" && in.Membership.New.Status == "kicked" {
+		recipient = in.Membership.Chat.ID
 	}
 	tx, e := a.Store.DB.BeginTx(r.Context(), nil)
 	if e != nil {
@@ -48,7 +59,12 @@ func (a *API) telegramWebhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback()
-	if _, e = tx.ExecContext(r.Context(), "SELECT pg_advisory_xact_lock(184020)"); e != nil {
+	// Only withdrawal needs the global replay/deletion lock. Ordinary commands do not block checkout.
+	lock := "SELECT pg_advisory_xact_lock_shared(184020)"
+	if recipient > 0 {
+		lock = "SELECT pg_advisory_xact_lock(184020)"
+	}
+	if _, e = tx.ExecContext(r.Context(), lock); e != nil {
 		fail(w, e)
 		return
 	}
@@ -62,55 +78,32 @@ func (a *API) telegramWebhook(w http.ResponseWriter, r *http.Request) {
 		reply(w, 200, map[string]bool{"ok": true})
 		return
 	}
-	var recipient int64
-	if in.Message != nil && in.Message.Chat.Type == "private" {
-		fields := strings.Fields(in.Message.Text)
-		if len(fields) > 0 && strings.Split(fields[0], "@")[0] == "/stop" {
-			recipient = in.Message.Chat.ID
-		}
-	}
-	if in.Membership != nil && in.Membership.Chat.Type == "private" && in.Membership.New.Status == "kicked" {
-		recipient = in.Membership.Chat.ID
-	}
 	if recipient > 0 {
-		rows, err := tx.QueryContext(r.Context(), "SELECT order_id FROM telegram_subscriptions WHERE recipient=$1", recipient)
-		if err != nil {
-			fail(w, err)
+		e = a.Store.eraseTelegramRecipientTx(r.Context(), tx, recipient, "telegram_stop")
+	} else if a.Config.Telegram.Enabled && command != "" && in.Message != nil && in.Message.Chat.Type == "private" && in.Message.Chat.ID > 0 {
+		event := "reply"
+		var hint any
+		if command == "/help" {
+			event = "help"
+		}
+		if command == "/start" {
+			event = "start"
+			if len(fields) > 1 && strings.HasPrefix(fields[1], "s_") {
+				id, err := strconv.ParseInt(strings.TrimPrefix(fields[1], "s_"), 10, 64)
+				if err != nil || id < 1 {
+					id = 0
+				}
+				hint = id
+			}
+		}
+		// Store templates only, never incoming text/profile data; replies cannot turn into subscriptions.
+		key := a.Store.privacyDigest("telegram-chat", fmt.Sprint(in.Message.Chat.ID))
+		if _, e = tx.ExecContext(r.Context(), "SELECT pg_advisory_xact_lock(hashtextextended($1,184023))", key); e != nil {
+			fail(w, e)
 			return
 		}
-		ids := []int64{}
-		for rows.Next() {
-			var id int64
-			if err = rows.Scan(&id); err != nil {
-				break
-			}
-			ids = append(ids, id)
-		}
-		if err == nil {
-			err = rows.Err()
-		}
-		rows.Close()
-		if err != nil {
-			fail(w, err)
-			return
-		}
-		for _, id := range ids {
-			entry, err := a.Store.journalEntry(r.Context(), tx, "telegram_order", id, "erase", "telegram_stop")
-			if err != nil {
-				fail(w, err)
-				return
-			}
-			if e = eraseTelegram(r.Context(), tx, id); e == nil {
-				e = recordDestruction(r.Context(), tx, entry)
-			}
-			if e != nil {
-				fail(w, e)
-				return
-			}
-		}
-		if _, e = tx.ExecContext(r.Context(), "DELETE FROM telegram_sessions WHERE recipient=$1", recipient); e == nil {
-			_, e = tx.ExecContext(r.Context(), "DELETE FROM telegram_intents WHERE recipient=$1", recipient)
-		}
+		_, e = tx.ExecContext(r.Context(), `INSERT INTO telegram_outbox(reply_update_id,recipient,recipient_key,event,store_hint,expires_at)
+   SELECT $1,$2,$3,$4,$5,now()+interval '1 hour' WHERE (SELECT count(*) FROM telegram_outbox WHERE recipient=$2 AND state='pending' AND expires_at>now())<5 ON CONFLICT DO NOTHING`, in.ID, in.Message.Chat.ID, key, event, hint)
 	}
 	if e == nil {
 		e = tx.Commit()
@@ -119,30 +112,6 @@ func (a *API) telegramWebhook(w http.ResponseWriter, r *http.Request) {
 		fail(w, e)
 		return
 	}
-	if a.Config.Telegram.Enabled && in.Message != nil && in.Message.Chat.Type == "private" && in.Message.Chat.ID > 0 {
-		fields := strings.Fields(in.Message.Text)
-		if len(fields) > 0 && strings.Split(fields[0], "@")[0] == "/help" {
-			reply(w, 200, map[string]any{"method": "sendMessage", "chat_id": in.Message.Chat.ID, "text": "Ответы на вопросы и переписка с владельцем — в разделе помощи. Сообщения, отправленные прямо в бот, не передаются владельцу. Ответы проверяйте на странице обращения; срочные изменения заказа решайте с точкой.", "reply_markup": map[string]any{"inline_keyboard": [][]any{{map[string]any{"text": "Помощь", "web_app": map[string]string{"url": a.Config.Origin + "/tg/help"}}}}}})
-			return
-		}
-		if len(fields) > 0 && strings.Split(fields[0], "@")[0] == "/start" {
-			entry := a.Config.Origin + "/tg/"
-			if len(fields) > 1 && strings.HasPrefix(fields[1], "s_") {
-				id, err := strconv.ParseInt(strings.TrimPrefix(fields[1], "s_"), 10, 64)
-				var slug string
-				if err == nil && id > 0 && a.Store.DB.QueryRowContext(r.Context(), "SELECT slug FROM stores WHERE id=$1 AND published AND NOT archived", id).Scan(&slug) == nil {
-					entry = a.Config.Origin + "/tg/s/" + url.PathEscape(slug)
-				} else {
-					entry = a.Config.Origin + "/tg/locations"
-				}
-			}
-			reply(w, 200, map[string]any{"method": "sendMessage", "chat_id": in.Message.Chat.ID, "text": "Закажите заранее, заберите и оплатите на месте. Уведомления о конкретном заказе можно включить при оформлении; /stop отключает их. Вопросы и обращения — по кнопке «Помощь» или /help.", "reply_markup": map[string]any{"inline_keyboard": [][]any{{map[string]any{"text": "Заказать", "web_app": map[string]string{"url": entry}}}, {map[string]any{"text": "Помощь", "web_app": map[string]string{"url": a.Config.Origin + "/tg/help"}}}}}})
-			return
-		}
-		if len(fields) > 0 && strings.Split(fields[0], "@")[0] != "/stop" {
-			reply(w, 200, map[string]any{"method": "sendMessage", "chat_id": in.Message.Chat.ID, "text": "Это сообщение не передано владельцу. Для вопроса или обращения откройте «Помощь»: там можно прочитать FAQ и получить личную ссылку на переписку.", "reply_markup": map[string]any{"inline_keyboard": [][]any{{map[string]any{"text": "Помощь", "web_app": map[string]string{"url": a.Config.Origin + "/tg/help"}}}}}})
-			return
-		}
-	}
+	a.wakeTelegram()
 	reply(w, 200, map[string]bool{"ok": true})
 }

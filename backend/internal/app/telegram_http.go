@@ -163,25 +163,27 @@ func (a *API) telegramOrder(w http.ResponseWriter, r *http.Request) {
 	o.CancellationReason = ""
 	o.Token = ""
 	var delivery string
-	e = a.Store.DB.QueryRowContext(ctx, "SELECT CASE WHEN count(*) FILTER (WHERE state='failed')>0 THEN 'failed' WHEN count(*) FILTER (WHERE state='pending')>0 THEN 'pending' ELSE 'sent' END FROM telegram_outbox WHERE order_id=$1", id).Scan(&delivery)
+	e = a.Store.DB.QueryRowContext(ctx, `SELECT COALESCE((SELECT state FROM telegram_outbox WHERE order_id=$1 AND event=$2),'skipped')`, id, telegramCurrentEvent(o.Status)).Scan(&delivery)
 	if e != nil {
 		fail(w, e)
 		return
+	}
+	if o.Status == "completed" && delivery != "sent" {
+		// A queued readiness message can no longer be delivered after collection.
+		delivery = "skipped"
 	}
 	o.TelegramDelivery = delivery
 	reply(w, 200, o)
 }
 
-func (a *API) telegramHealth(w http.ResponseWriter, r *http.Request) {
-	var pending, failed int
-	var oldest, last, lastSent *time.Time
-	var code string
-	e := a.Store.DB.QueryRowContext(r.Context(), `SELECT (SELECT count(*) FROM telegram_outbox WHERE state='pending'),(SELECT count(*) FROM telegram_outbox WHERE state='failed'),(SELECT min(created_at) FROM telegram_outbox WHERE state='pending'),last_dispatch,last_sent,error_code FROM telegram_health WHERE id=1`).Scan(&pending, &failed, &oldest, &last, &lastSent, &code)
-	if e != nil {
-		fail(w, e)
-		return
+func telegramCurrentEvent(status string) string {
+	if status == "ready" || status == "completed" {
+		return "ready"
 	}
-	reply(w, 200, map[string]any{"configured": a.Store.Telegram.configured(), "pending": pending, "failed": failed, "oldest_pending_at": oldest, "last_dispatch_at": last, "last_sent_at": lastSent, "error_code": code})
+	if status == "cancelled" {
+		return "cancelled"
+	}
+	return "accepted"
 }
 
 func (a *API) telegramDispatch(w http.ResponseWriter, r *http.Request) {
@@ -190,7 +192,7 @@ func (a *API) telegramDispatch(w http.ResponseWriter, r *http.Request) {
 		fail(w, problem(403, "Недопустимый запрос."))
 		return
 	}
-	n, e := a.DispatchTelegram(r.Context(), 10)
+	n, e := a.DispatchTelegram(r.Context(), 50)
 	if e != nil {
 		fail(w, e)
 		return

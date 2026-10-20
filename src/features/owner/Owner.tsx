@@ -15,6 +15,7 @@ import { TodaySummary } from '@/features/analytics/TodaySummary';
 import { NewStore, StoreLifecycle, UserForm, type Action } from '@/features/owner/OwnerForms';
 import { Modal } from '@/features/owner/Modal';
 import { KitchenAccessPanel } from '@/features/devices/KitchenAccess';
+import { TelegramHealthPanel } from '@/features/owner/TelegramHealthPanel';
 import { StoreRow, Attention, SearchField, Empty, Subnav } from '@/features/owner/OwnerViews';
 
 const userInput = (u: StaffAccount) => ({
@@ -310,6 +311,7 @@ export function Owner({
             )}
           </section>
           <TodaySummary storeId={selected} />
+          <TelegramHealthPanel run={run} busy={busy} />
           <div className="owner-recent-grid">
             <section className="owner-section">
               <div className="owner-section-heading">

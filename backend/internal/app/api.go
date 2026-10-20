@@ -11,16 +11,17 @@ import (
 )
 
 type API struct {
-	Store   *Store
-	Config  Config
-	handler http.Handler
+	Store        *Store
+	Config       Config
+	handler      http.Handler
+	telegramWake chan struct{}
 }
 
 func New(store *Store, c Config) *API {
 	if store.PrivacyKey == "" {
 		store.PrivacyKey = c.Secret
 	}
-	a := &API{Store: store, Config: c}
+	a := &API{Store: store, Config: c, telegramWake: make(chan struct{}, 1)}
 	store.Telegram = c.Telegram
 	mux := http.NewServeMux()
 	a.registerBilling(mux)
@@ -41,6 +42,7 @@ func New(store *Store, c Config) *API {
 	mux.HandleFunc("POST /api/telegram/webhook", a.telegramWebhook)
 	mux.HandleFunc("POST /api/internal/telegram-dispatch", a.telegramDispatch)
 	mux.HandleFunc("GET /api/owner/telegram/health", a.ownerOnly(a.telegramHealth, false))
+	mux.HandleFunc("POST /api/owner/telegram/recover", a.ownerOnly(a.telegramRecover, true))
 	mux.HandleFunc("GET /api/health", a.health)
 	mux.HandleFunc("GET /api/privacy", a.privacyPublic)
 	mux.HandleFunc("GET /api/privacy/versions/{id}", a.privacyPublic)

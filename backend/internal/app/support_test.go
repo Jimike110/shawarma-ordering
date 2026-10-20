@@ -159,14 +159,17 @@ func TestSupportInputAndBotHelp(t *testing.T) {
 	if supportMessageValid(strings.Repeat("x", 2001), randomToken()) || supportMessageValid("   ", randomToken()) || supportMessageValid("\x00", randomToken()) {
 		t.Fatal("invalid message accepted")
 	}
-	a, _, _ := telegramTestAPI(t)
+	a, _, sent := telegramTestAPI(t)
 	// Use the real webhook secret header, never the Telegram customer session.
 	r := httptest.NewRequest("POST", "/api/telegram/webhook", strings.NewReader(`{"update_id":716,"message":{"text":"/help","chat":{"id":123,"type":"private"}}}`))
 	r.Header.Set("X-Telegram-Bot-Api-Secret-Token", a.Config.Telegram.WebhookSecret)
 	rr := httptest.NewRecorder()
 	a.ServeHTTP(rr, r)
 	mustStatus(t, rr, 200)
-	if !strings.Contains(rr.Body.String(), "/tg/help") {
+	if _, e := a.DispatchTelegram(context.Background(), 1); e != nil {
+		t.Fatal(e)
+	}
+	if !strings.Contains(string(mustJSON(*sent)), "/tg/help") {
 		t.Fatal("missing help button")
 	}
 }

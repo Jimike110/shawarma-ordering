@@ -119,6 +119,9 @@ func recordDestruction(ctx context.Context, tx *sql.Tx, e deletionEntry) error {
 	if e.Target == "telegram_order" {
 		categories = "Связь заказа с Telegram, идентификатор получателя, доступ и очередь уведомлений"
 	}
+	if e.Target == "telegram_reply" {
+		categories = "Временный получатель и шаблон ответа бота"
+	}
 	if e.Target == "support" {
 		categories = "Текст переписки поддержки и привязка к точке"
 	}
@@ -215,6 +218,8 @@ func (s *Store) ReplayPrivacyJournal(ctx context.Context) (int, error) {
 			e = eraseAccount(ctx, tx, entry.TargetID)
 		case entry.Target == "telegram_order" && entry.Operation == "erase":
 			e = eraseTelegram(ctx, tx, entry.TargetID)
+		case entry.Target == "telegram_reply" && entry.Operation == "erase":
+			_, e = tx.ExecContext(ctx, "DELETE FROM telegram_outbox WHERE reply_update_id=$1", entry.TargetID)
 		case entry.Target == "support" && entry.Operation == "erase":
 			e = eraseSupport(ctx, tx, entry.TargetID)
 		default:

@@ -22,7 +22,7 @@ func (a *API) createOrder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if c.Telegram != nil && c.Telegram.IntentID != "" {
-		_, _ = a.DispatchTelegram(r.Context(), 1)
+		a.wakeTelegram()
 		_ = a.Store.DB.QueryRowContext(r.Context(), "SELECT handle FROM telegram_subscriptions WHERE order_id=$1", o.ID).Scan(&o.TelegramHandle)
 	}
 	reply(w, 201, o)
@@ -70,7 +70,7 @@ func (a *API) updateOrder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if u.Status == "ready" || u.Status == "cancelled" {
-		_, _ = a.DispatchTelegram(r.Context(), 1)
+		a.wakeTelegram()
 	}
 	reply(w, 200, o)
 }

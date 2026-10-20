@@ -11,6 +11,7 @@ vi.mock('@/shared/api/client', async (original) => ({
 }));
 vi.mock('@/features/telegram/telegram', () => ({
   telegramHeaders: async () => ({}),
+  telegramApi: (...args: Parameters<typeof api>) => api(...args),
   resetTelegramSession: vi.fn(),
 }));
 // A different point may be selected in the surrounding customer layout.
