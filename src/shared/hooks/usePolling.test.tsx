@@ -1,8 +1,12 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { usePolling } from '@/shared/hooks/usePolling';
+import { ApiError } from '@/shared/api/client';
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 async function flush() {
   await act(async () => {
@@ -12,6 +16,110 @@ async function flush() {
 }
 
 describe('automatic refresh', () => {
+  it('makes no requests hidden, aborts obsolete work and resumes once on return', async () => {
+    vi.useFakeTimers();
+    let visibility = 'visible';
+    vi.spyOn(document, 'visibilityState', 'get').mockImplementation(
+      () => visibility as DocumentVisibilityState,
+    );
+    const load = vi.fn().mockResolvedValue('fresh');
+    renderHook(() => usePolling(load, 5000));
+    await flush();
+    visibility = 'hidden';
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      await vi.advanceTimersByTimeAsync(60000);
+    });
+    expect(load).toHaveBeenCalledTimes(1);
+    visibility = 'visible';
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+  it('allows explicit background kitchen monitoring, but no offline requests', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    const load = vi.fn().mockResolvedValue('queue');
+    renderHook(() => usePolling(load, 5000, true, undefined, { background: true }));
+    await flush();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10000);
+    });
+    expect(load).toHaveBeenCalledTimes(3);
+    online.mockReturnValue(false);
+    await act(async () => {
+      window.dispatchEvent(new Event('offline'));
+      await vi.advanceTimersByTimeAsync(20000);
+    });
+    expect(load).toHaveBeenCalledTimes(3);
+    online.mockReturnValue(true);
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+    });
+    expect(load).toHaveBeenCalledTimes(4);
+  });
+  it('does not recheck terminal receipts on visibility or connectivity events', async () => {
+    vi.useFakeTimers();
+    const load = vi.fn().mockResolvedValue({ status: 'completed' });
+    const complete = () => true;
+    const q = renderHook(() => usePolling(load, 5000, true, complete));
+    await flush();
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('online'));
+      await vi.advanceTimersByTimeAsync(60000);
+    });
+    expect(load).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      q.result.current.refresh();
+    });
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+  it('honors server cooldowns on reconnect and backs off repeated failures', async () => {
+    vi.useFakeTimers();
+    const load = vi
+      .fn()
+      .mockRejectedValueOnce(new ApiError('slow down', 429, undefined, 30000))
+      .mockResolvedValue('ok');
+    const hook = renderHook(() => usePolling(load, 5000));
+    await flush();
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+      hook.result.current.refresh();
+      await vi.advanceTimersByTimeAsync(29999);
+    });
+    expect(load).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+  it('one-shot reads have no recurring timer', async () => {
+    vi.useFakeTimers();
+    const load = vi.fn().mockResolvedValue('document');
+    renderHook(() => usePolling(load, null));
+    await flush();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3600000);
+    });
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+  it('retries a failed native-triggered read without restoring successful idle polling', async () => {
+    vi.useFakeTimers();
+    const load = vi.fn().mockRejectedValueOnce(new Error('temporary')).mockResolvedValue('queue');
+    renderHook(() => usePolling(load, null, true, undefined, { retryInterval: 5000 }));
+    await flush();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    expect(load).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60000);
+    });
+    expect(load).toHaveBeenCalledTimes(2);
+  });
   it('clears a previous order when the private link changes', async () => {
     const first = vi.fn().mockResolvedValue('first-order');
     const next = vi.fn(() => new Promise<string>(() => {}));

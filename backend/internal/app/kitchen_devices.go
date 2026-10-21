@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -540,30 +541,18 @@ func (a *API) nativeKitchen(next http.HandlerFunc) http.HandlerFunc {
 	}
 }
 func (a *API) kitchenAlertState(w http.ResponseWriter, r *http.Request) {
-	rows, e := a.Store.DB.QueryContext(r.Context(), "SELECT id,number FROM orders WHERE store_id=$1 AND status='new' ORDER BY created_at,id", shopID(r.Context()))
+	var orders json.RawMessage
+	var menuRevision, ordersRevision string
+	e := a.Store.DB.QueryRowContext(r.Context(), `SELECT menu_revision::text,orders_revision::text,
+ COALESCE((SELECT jsonb_agg(jsonb_build_object('id',id,'number',number) ORDER BY created_at,id)
+ FROM orders WHERE store_id=$1 AND status='new'),'[]'::jsonb)
+ FROM store_revisions WHERE store_id=$1`, shopID(r.Context())).Scan(&menuRevision, &ordersRevision, &orders)
 	if e != nil {
 		fail(w, e)
 		return
 	}
-	defer rows.Close()
-	type pendingOrder struct {
-		ID     int64 `json:"id"`
-		Number int64 `json:"number"`
-	}
-	orders := []pendingOrder{}
-	for rows.Next() {
-		var o pendingOrder
-		if e = rows.Scan(&o.ID, &o.Number); e != nil {
-			fail(w, e)
-			return
-		}
-		orders = append(orders, o)
-	}
-	if e = rows.Err(); e != nil {
-		fail(w, e)
-		return
-	}
-	reply(w, 200, map[string]any{"orders": orders, "store_id": shopID(r.Context()), "server_time": time.Now().UTC()})
+	reply(w, 200, map[string]any{"orders": orders, "store_id": shopID(r.Context()), "server_time": time.Now().UTC(),
+		"sync_protocol": 1, "menu_revision": menuRevision, "orders_revision": ordersRevision})
 }
 func (a *API) kitchenHeartbeat(w http.ResponseWriter, r *http.Request) {
 	u := actor(r.Context())

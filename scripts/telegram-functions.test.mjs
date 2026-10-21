@@ -9,7 +9,9 @@ import { createServer } from 'vite';
 
 test('Vite serves the Telegram entry on direct customer routes without changing the ordinary entry', async () => {
   const server = await createServer({
-    server: { host: '127.0.0.1', port: 0, strictPort: false },
+    // HTML routing needs no file watcher or HMR socket. Avoid watching the
+    // developer's whole checkout (including native build output) in this test.
+    server: { host: '127.0.0.1', port: 0, strictPort: false, watch: null, hmr: false },
     optimizeDeps: { noDiscovery: true, include: [], entries: [] },
   });
   try {

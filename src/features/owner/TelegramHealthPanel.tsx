@@ -32,7 +32,7 @@ export function TelegramHealthPanel({ run, busy }: { run: Action; busy: boolean 
     document.addEventListener('visibilitychange', changed);
     return () => document.removeEventListener('visibilitychange', changed);
   }, []);
-  const q = usePolling(load, 30000, visible);
+  const q = usePolling(load, 60000, visible);
   const [retry, setRetry] = useState(false);
   const h = q.data;
   return (

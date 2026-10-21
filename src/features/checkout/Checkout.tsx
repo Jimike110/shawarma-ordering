@@ -47,7 +47,7 @@ export function Checkout() {
     data: privacy,
     error: privacyError,
     refresh: refreshPrivacy,
-  } = usePolling(loadPrivacy, 30000);
+  } = usePolling(loadPrivacy, null);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const [telegramVersion, setTelegramVersion] = useState<number | null>(null);

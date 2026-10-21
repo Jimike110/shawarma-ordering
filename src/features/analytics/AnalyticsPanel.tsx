@@ -56,7 +56,7 @@ export function AnalyticsPanel({
       ),
     [endpoint, fromValue, toValue, store],
   );
-  const { data, error, loading, refresh, lastUpdated } = usePolling(load, 30000, valid);
+  const { data, error, loading, refresh, lastUpdated } = usePolling(load, toValue < moscowDate() ? null : 60000, valid);
   const ready = data?.deadline_samples ?? 0;
   return (
     <section className="reports">

@@ -8,6 +8,25 @@ export interface NativeKitchenState {
   authenticated: boolean;
   revoked?: boolean;
   error: string;
+  sync_protocol?: number;
+  store_id?: number;
+  orders_revision?: string;
+  menu_revision?: string;
+}
+
+export function nativeSyncAvailable(state: NativeKitchenState, storeId: number) {
+  return (
+    state.sync_protocol === 1 &&
+    state.store_id === storeId &&
+    state.monitoring &&
+    state.authenticated &&
+    state.connection_ok &&
+    !state.revoked &&
+    typeof state.orders_revision === 'string' &&
+    /^\d+$/.test(state.orders_revision) &&
+    typeof state.menu_revision === 'string' &&
+    /^\d+$/.test(state.menu_revision)
+  );
 }
 
 declare global {
@@ -61,10 +80,15 @@ export function useNativeKitchen() {
         /* Keep the last valid native health state. */
       }
     };
-    nativeKitchenAction('state');
-    const timer = setInterval(() => nativeKitchenAction('state'), 3000);
+    const read = () => {
+      if (document.visibilityState !== 'hidden') nativeKitchenAction('state');
+    };
+    read();
+    const timer = setInterval(read, 3000);
+    document.addEventListener('visibilitychange', read);
     return () => {
       clearInterval(timer);
+      document.removeEventListener('visibilitychange', read);
       bridge.onmessage = undefined;
     };
   }, []);

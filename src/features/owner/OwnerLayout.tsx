@@ -41,7 +41,8 @@ export function OwnerLayout() {
   const [params, setParams] = useSearchParams();
   const selected = params.get('store_id') ?? '';
   const load = useCallback((signal: AbortSignal) => api<Store[]>('/owner/stores', { signal }), []);
-  const q = usePolling(load, 15000);
+  const operations = location.pathname === '/owner' || location.pathname === '/owner/stores';
+  const q = usePolling(load, operations ? 15000 : null);
   const [warning, setWarning] = useState(''),
     [error, setError] = useState('');
   const createdSelection = useRef<{ id: string; since: Date } | null>(null);

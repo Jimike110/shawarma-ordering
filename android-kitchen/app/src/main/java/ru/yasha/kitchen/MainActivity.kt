@@ -256,6 +256,8 @@ class MainActivity : ComponentActivity() {
         return JSONObject().put("monitoring", MonitorHealth.running).put("audio_ready", if (MonitorHealth.running) MonitorHealth.audioReady else vault.tested && !audio.failed && audio.volume > 0)
             .put("volume", audio.volume).put("authenticated", c != null && c.until > System.currentTimeMillis())
             .put("connection_ok", connected).put("error", MonitorHealth.error).put("revoked", MonitorHealth.revoked)
+            .put("sync_protocol", MonitorHealth.syncProtocol).put("store_id", MonitorHealth.syncStore)
+            .put("orders_revision", MonitorHealth.ordersRevision).put("menu_revision", MonitorHealth.menuRevision)
     }
     private fun prepareStart() {
         if (binding) return
@@ -308,7 +310,18 @@ class MainActivity : ComponentActivity() {
         }
         MonitorHealth.error = "Уведомления выключены. Приём заказов продолжается."
     }
-    override fun onResume() { super.onResume(); window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
-    override fun onPause() { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); CookieManager.getInstance().flush(); super.onPause() }
+    override fun onResume() {
+        super.onResume()
+        if (::web.isInitialized) { web.resumeTimers(); web.onResume() }
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+    override fun onPause() {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // Suspend this app's WebView timers as well as relying on Page Visibility.
+        // Native service scheduling and audio are independent of WebView timers.
+        if (::web.isInitialized) { web.onPause(); web.pauseTimers() }
+        CookieManager.getInstance().flush()
+        super.onPause()
+    }
     override fun onDestroy() { main.removeCallbacks(refreshTimeout); generation++; audio.stop(); network.shutdownNow(); web.destroy(); super.onDestroy() }
 }

@@ -106,6 +106,8 @@ For upgrades, preserve `.env`, volumes, the journal and signing keys; back up, b
 
 ## Safe upgrade sequence
 
+The polling optimization release requires additive migration `015_polling_revisions.sql`, then matching backend/frontend. It does not activate billing, publish documents or enable cleanup. APK 1.0.3+ negotiates native revision synchronization; older APKs remain compatible through fallback. Rebuild maintenance images with the same release and reload existing tabs/WebViews after upgrading. Keep Telegram dispatch recovery running; moving to the VPS worker is separate from deploying frontend polling changes.
+
 1. Identify the intended environment, database, current application version and migration ledger.
 2. Arrange a maintenance window where needed. Retain the previous application artifacts and a protected backup.
 3. Rehearse against isolated data, including privacy journal replay when applicable.

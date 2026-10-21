@@ -68,6 +68,8 @@ docker compose -p shawarma-review -f compose.e2e.yaml down
 
 ## Browser regressions
 
+`tests/e2e/polling.spec.ts` uses a virtual clock with real local HTTP reads to check visible/hidden menu request counts, terminal receipts/documents, and negotiated native revision/fallback behaviour. It does not contact Netlify or replace actual-tablet testing. The backend's optional `PERF_MEASURE=true go test -run TestReadCostMeasurement -v ./internal/app` records ten-store read timings, queue bytes and `EXPLAIN (ANALYZE,BUFFERS)` against the dedicated test database. Run it from `backend/` only after exporting the isolated `TEST_DATABASE_URL`; it creates and removes its own synthetic schema. Timings depend on the machine and are not production capacity guarantees. Keep baseline/comparison output in ignored `artifacts/`.
+
 Start from a fresh test stack. If this project already ran, stop only that stack before recreating it:
 
 ```powershell

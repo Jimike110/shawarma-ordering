@@ -47,7 +47,7 @@ export function KitchenAccessPanel({
     (signal: AbortSignal) => api<Access>('/owner/kitchen-access', { signal }),
     [],
   );
-  const q = usePolling(load, 15000);
+  const q = usePolling(load, overview ? 30000 : 15000);
   const [editing, setEditing] = useState<Store | null>(null);
   const [username, setUsername] = useState('');
   const [secret, setSecret] = useState('');

@@ -22,7 +22,7 @@ export function OwnerMenu() {
     (signal: AbortSignal) => api<{ products: Master[] }>('/owner/menu', { signal }),
     [],
   );
-  const q = usePolling(load, 30000);
+  const q = usePolling(load, null);
   const [editing, setEditing] = useState<Product | null>(null);
   const [deleting, setDeleting] = useState<Product | null>(null);
   const [search, setSearch] = useState('');

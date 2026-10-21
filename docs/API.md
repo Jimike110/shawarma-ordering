@@ -1,5 +1,17 @@
 # API reference
 
+## Refresh and change metadata
+
+Migration `015_polling_revisions.sql` adds store-scoped menu/order revision counters, advanced in the same transaction as changes. Revisions are opaque decimal **strings**, not timestamps, credentials or a durable event log.
+
+- `GET /api/menu/state` and `GET /api/stores/{slug}/menu/state` return menu metadata without `products`: settings, store, intake/privacy readiness, `menu_revision`, and nullable `next_intake_change` (UTC). Published-store visibility still applies to slug routes. Full menu responses include the same metadata. Check the clock boundary as well as revisions: opening hours can change intake without a database write.
+- `GET /api/staff/stores/{storeId}/menu/state` provides the same lightweight view under existing current-session/store authorization. All protected responses remain `no-store`.
+- `GET /api/staff/stores/{storeId}/orders?scope=active` returns only new/preparing/ready orders. Omitting `scope` preserves the existing active-plus-recent-closed queue and worker history limits. Other scope values are rejected. The legacy kitchen alias follows the same rule.
+- The restricted native alert feed retains `orders`, `store_id` and `server_time`, adding `sync_protocol:1`, `orders_revision` and `menu_revision`. It contains no customer fields. Native credentials still cannot fetch full menus/orders or perform mutations.
+- Published `/api/privacy/versions/{id}` responses are immutable and publicly cacheable. Current publication, sessions and private receipts are not cached by that rule.
+
+Browser reads pause while hidden/offline except explicitly enabled browser kitchen monitoring. Failed periodic reads back off, honor `Retry-After`, and stop on access denial/expired or missing resources until explicit retry. Successful terminal receipts never restart periodic reads on tab activation. Checkout retries retain their original payload/key independently of read caching.
+
 The same Go handler is used by the standalone server and Netlify adapter. Route registration in [api.go](../backend/internal/app/api.go) is the authoritative list.
 
 All routes below include `/api`. JSON bodies require `Content-Type: application/json`. The decoder rejects unknown fields, extra JSON values and bodies over 32 KiB. Responses are JSON with `Cache-Control: no-store`.

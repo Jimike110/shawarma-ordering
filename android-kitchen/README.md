@@ -53,6 +53,12 @@ Native order monitoring continues independently during refresh. The gesture retr
 
 ## Trial acceptance on the actual Teclast
 
+APK **1.0.3 / versionCode 4** adds native revision forwarding. The five-second authenticated feed owns background monitoring; health replies to the local bridge include store ID and menu/order revisions, never credentials or customer text. A healthy, matching `sync_protocol:1` feed lets the visible WebView fetch only when revisions change. Full-queue/menu timers resume if negotiation is missing, monitoring stops or connectivity becomes stale. Hidden WebViews suspend business reads; native audio/monitoring continue. Schedule boundaries still refresh intake without writes. Older APKs/backends keep compatible fallback; deploy migration 015 and the matching API/frontend first.
+
+Desktop protocol tests verify duplicate-read suppression, revision refresh and fallback. They do not prove locked-screen delivery, Bluetooth/Doze behaviour or a full-day soak on the actual tablet. Re-run those checks for this APK before trial use.
+
+The Activity explicitly pauses/resumes this app's WebView timers in the background; the native foreground service's audio/feed/heartbeat scheduling remains independent. Check immediate queue reconciliation after returning to the app on the actual tablet, including when returning from Android permission/settings screens.
+
 Do not declare the trial ready from desktop emulation alone. Record the tablet's Android/WebView versions, CSS viewport (`innerWidth/innerHeight`), Android display/font scaling and app version locally. Test both orientations and a complete operating-day soak with isolated orders. Under healthy connectivity, verify new orders ring and attended orders stop within ten seconds; check startup with pending orders and 15-second repetition.
 
 Also test locked screen/another app, Doze/battery exemption, low/zero alarm volume, Bluetooth, Wi-Fi/LTE changes, outage/reconnection, reboot/update, concurrent devices, store switching, owner password rotation/revocation and the 30-day boundary. Confirm zero-connected-device warnings without automatic intake suspension. Retain local evidence under `artifacts/`; actual physical-device acceptance and owner menu/branding approval remain release prerequisites.

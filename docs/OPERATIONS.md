@@ -53,6 +53,16 @@ Financial API amounts are integer **kopecks**; menu prices/rates remain integer 
 
 Receipt expiry deletes detailed billing order records and lookup links. Non-personal entries, rate history, aggregated product quantities, statements and balances survive. Later CSV exports contain summary rows where receipt details expired. Keep statutory archives in accounting systems and approve financial retention arrangements before real billing.
 
+## Refresh behaviour and resource use
+
+Ordinary customer/owner pages suspend automatic network reads while hidden or offline and refresh on return. The location list refreshes every 30 seconds only while the picker is open; selected-store menus check small metadata at that interval and download full products only after a revision change. Checkout/public documents are loaded on entry rather than continually fetched. Private tracking checks every five seconds only while visible and stops after collection/cancellation/expiry; tracking/history never load a surrounding menu. A hidden customer page is not a background notification channel.
+
+Owner live store summaries refresh every 15 seconds only on Overview/Stores. Overview coverage is every 30 seconds; reports, recent history/activity and Telegram health are every 60 seconds. Historical report ranges, older history pages and menu editing load on entry or manual refresh; successful writes refresh dependent sections. Support and billing retain their visible-only intervals.
+
+Browser kitchens keep five-second queue checks in the background for alerts. Updated APKs use their native feed/heartbeats and revision hints instead of duplicate WebView polling; old APKs retain fallback. Full queues contain only active orders unless a closed-order filter is selected. These optimizations reduce work, but a continuously running kitchen can still exceed Netlify's legacy 125,000-invocation allowance. The VPS worker/installation avoids that specific serverless quota; measure actual server load separately.
+
+Apply migration 015 and matching backend/frontend before installing APK 1.0.3+. Refresh existing browser tabs/pull-to-refresh the APK after release; already-open old JavaScript retains its previous polling. Preserve native permission, repeating-sound and physical-device acceptance checks.
+
 ## Begin a shift
 
 1. Open `/kitchen` or the private Android app and sign in with the shared login for this store. The owner has a separate administrative login.

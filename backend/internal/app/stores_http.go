@@ -40,7 +40,12 @@ func (a *API) storeMenu(w http.ResponseWriter, r *http.Request) {
 		fail(w, e)
 		return
 	}
-	a.menu(w, r.WithContext(shopContext(r.Context(), id)))
+	r = r.WithContext(shopContext(r.Context(), id))
+	if strings.HasSuffix(r.URL.Path, "/state") {
+		a.menuState(w, r)
+	} else {
+		a.menu(w, r)
+	}
 }
 
 func (a *API) createShop(w http.ResponseWriter, r *http.Request) {

@@ -61,7 +61,7 @@ export function ToppingsPanel({
     (signal: AbortSignal) => request<Topping[]>('/kitchen/toppings', { signal }),
     [request],
   );
-  const data = usePolling(load, 15000);
+  const data = usePolling(load, central ? null : 30000);
   const [editing, setEditing] = useState<ToppingDraft | null>(null);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);

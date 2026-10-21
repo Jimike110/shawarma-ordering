@@ -1,5 +1,9 @@
 import { useAuth } from '@/features/auth/authContext';
-import { nativeKitchenAction, useNativeKitchen } from '@/features/kitchen/nativeKitchen';
+import {
+  nativeKitchenAction,
+  nativeSyncAvailable,
+  type useNativeKitchen,
+} from '@/features/kitchen/nativeKitchen';
 import { useKitchenHealth } from '@/features/kitchen/useKitchenHealth';
 import { KitchenBoard } from '@/features/kitchen/KitchenBoard';
 import { ToppingsPanel } from '@/features/catalog/ToppingsPanel';
@@ -63,7 +67,13 @@ function KitchenControls({ children, section }: { children: ReactNode; section: 
   );
 }
 
-export function Kitchen({ accountMenu }: { accountMenu?: ReactNode }) {
+export function Kitchen({
+  accountMenu,
+  native,
+}: {
+  accountMenu?: ReactNode;
+  native: ReturnType<typeof useNativeKitchen>;
+}) {
   const { invalidate, user } = useAuth();
   const { request: api, role, id: storeId } = useStaffStore();
   const auth = true;
@@ -76,21 +86,31 @@ export function Kitchen({ accountMenu }: { accountMenu?: ReactNode }) {
     [pauseReason, setPauseReason] = useState('');
   const [search, setSearch] = useState('');
   const [menuSearch, setMenuSearch] = useState('');
-  const native = useNativeKitchen();
+  const synchronized = native.native && nativeSyncAvailable(native.state, storeId);
   const sound = useKitchenSound(native.native);
   const loadOrders = useCallback(
     async (signal: AbortSignal) => {
       try {
-        return await api<Order[]>('/kitchen/orders', { signal });
+        return await api<Order[]>(
+          '/kitchen/orders' +
+            (filter === 'completed' || filter === 'cancelled' ? '' : '?scope=active'),
+          { signal },
+        );
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) setAuth(false);
         throw e;
       }
     },
-    [api, invalidate],
+    [api, invalidate, filter === 'completed' || filter === 'cancelled'],
   );
-  const queue = usePolling(loadOrders, 5000, auth === true),
+  const queue = usePolling(loadOrders, synchronized ? null : 5000, auth === true, undefined, {
+      background: !native.native,
+      retryInterval: 5000,
+    }),
     menu = useMenu();
+  useEffect(() => {
+    if (synchronized) queue.refresh();
+  }, [synchronized, native.state.orders_revision, queue.refresh]);
   const health = useKitchenHealth(
     user,
     queue.lastUpdated,
@@ -324,7 +344,7 @@ export function Kitchen({ accountMenu }: { accountMenu?: ReactNode }) {
           />
         )}
       </div>
-      {health.stale && (
+      {health.stale && !synchronized && (
         <Notice kind="warning">
           Нет свежей связи более 15 секунд. Показана последняя очередь; состояние заказов не
           подтверждено. Приём новых заказов продолжается.

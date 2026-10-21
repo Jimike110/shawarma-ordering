@@ -213,7 +213,15 @@ func (s *Store) currentOrderPhone(ctx context.Context, o Order) (Order, error) {
 }
 
 func (s *Store) Orders(ctx context.Context) ([]Order, error) {
-	rows, e := s.DB.QueryContext(ctx, "SELECT "+orderCols+" FROM orders WHERE store_id=$1 AND (status IN ('new','preparing','ready') OR id IN (SELECT id FROM orders WHERE store_id=$1 AND status IN ('completed','cancelled') AND updated_at>now()-interval '24 hours' ORDER BY updated_at DESC LIMIT 300)) ORDER BY created_at DESC", shopID(ctx))
+	return s.queueOrders(ctx, false)
+}
+
+func (s *Store) queueOrders(ctx context.Context, activeOnly bool) ([]Order, error) {
+	query := "SELECT " + orderCols + " FROM orders WHERE store_id=$1 AND status IN ('new','preparing','ready') ORDER BY created_at DESC"
+	if !activeOnly {
+		query = "SELECT " + orderCols + " FROM orders WHERE store_id=$1 AND (status IN ('new','preparing','ready') OR id IN (SELECT id FROM orders WHERE store_id=$1 AND status IN ('completed','cancelled') AND updated_at>now()-interval '24 hours' ORDER BY updated_at DESC LIMIT 300)) ORDER BY created_at DESC"
+	}
+	rows, e := s.DB.QueryContext(ctx, query, shopID(ctx))
 	if e != nil {
 		return nil, e
 	}

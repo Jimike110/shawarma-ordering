@@ -9,6 +9,8 @@ import { MenuProvider } from '@/features/catalog/MenuProvider';
 import { Kitchen } from '@/features/kitchen/Kitchen';
 import { StoreReports } from '@/features/analytics/StoreReports';
 import { StaffTop } from '@/features/auth/StaffTop';
+import { useNativeKitchen, nativeSyncAvailable } from '@/features/kitchen/nativeKitchen';
+import { useMenu } from '@/features/catalog/MenuProvider';
 
 export function StaffHome() {
   const { user } = useAuth();
@@ -72,18 +74,58 @@ export function StoreWorkspace({ reports = false }: { reports?: boolean }) {
   if (reports && role === 'worker') return <Navigate to={'/staff/stores/' + id} replace />;
   return (
     <StaffStoreContext.Provider value={{ id, role, request }}>
-      <MenuProvider key={id + ':' + user!.id} endpoint={'/staff/stores/' + id + '/menu'}>
-        {reports ? (
+      {reports ? (
+        <MenuProvider
+          key={id + ':' + user!.id}
+          endpoint={'/staff/stores/' + id + '/menu'}
+          interval={null}
+        >
           <>
             <div className="container">
               <StaffTop />
             </div>
             <StoreReports />
           </>
-        ) : (
-          <Kitchen key={id + ':' + user!.id} accountMenu={<StaffTop />} />
-        )}
-      </MenuProvider>
+        </MenuProvider>
+      ) : (
+        <KitchenWorkspace key={id + ':' + user!.id} id={id} />
+      )}
     </StaffStoreContext.Provider>
   );
+}
+
+function KitchenWorkspace({ id }: { id: number }) {
+  const native = useNativeKitchen();
+  const synchronized = native.native && nativeSyncAvailable(native.state, id);
+  return (
+    <MenuProvider endpoint={'/staff/stores/' + id + '/menu'} interval={synchronized ? null : 15000}>
+      <KitchenMenuSync id={id} native={native} />
+      <Kitchen native={native} accountMenu={<StaffTop />} />
+    </MenuProvider>
+  );
+}
+
+function KitchenMenuSync({
+  id,
+  native,
+}: {
+  id: number;
+  native: ReturnType<typeof useNativeKitchen>;
+}) {
+  const menu = useMenu();
+  useEffect(() => {
+    if (
+      nativeSyncAvailable(native.state, id) &&
+      menu.data &&
+      menu.data.menu_revision !== native.state.menu_revision
+    )
+      menu.refresh();
+  }, [
+    id,
+    native.state.menu_revision,
+    native.state.connection_ok,
+    menu.data?.menu_revision,
+    menu.refresh,
+  ]);
+  return null;
 }

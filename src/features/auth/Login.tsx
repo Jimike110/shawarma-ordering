@@ -24,9 +24,13 @@ export function Login() {
   useEffect(() => {
     if (!pending) return;
     let alive = true;
+    let running = false;
     const c = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
+    const canRead = () => document.visibilityState !== 'hidden' && navigator.onLine !== false;
     const poll = async () => {
+      if (running || !canRead()) return;
+      running = true;
       try {
         const result = await api<StaffAccount | PendingDevice>('/auth/device-session', {
           method: 'POST',
@@ -45,14 +49,25 @@ export function Login() {
           setPending(null);
           return;
         }
+      } finally {
+        running = false;
       }
-      if (alive) timer = setTimeout(poll, 3000);
+      if (alive && canRead())
+        timer = setTimeout(poll, 5000);
     };
-    void poll();
+    const resume = () => {
+      clearTimeout(timer);
+      if (canRead()) void poll();
+    };
+    resume();
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('online', resume);
     return () => {
       alive = false;
       c.abort();
       clearTimeout(timer);
+      document.removeEventListener('visibilitychange', resume);
+      window.removeEventListener('online', resume);
     };
   }, [pending, setUser]);
   async function submit(e: FormEvent) {
@@ -85,8 +100,7 @@ export function Login() {
         {pending ? (
           <section className="device-pairing" aria-live="polite">
             <p>
-              Владелец должен подтвердить это устройство в разделе «Доступ → Кухни и
-              устройства».
+              Владелец должен подтвердить это устройство в разделе «Доступ → Кухни и устройства».
             </p>
             <strong className="pairing-code">{pending.pairing_code}</strong>
             <p>{pending.device_label} · заявка действует 10 минут</p>

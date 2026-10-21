@@ -9,8 +9,15 @@ export function useSavedOrders({ recoverMetadata = true }: { recoverMetadata?: b
     const controller = new AbortController();
     const attempted = new Set<string>();
     let recovering = false;
+    const canRead = () => document.visibilityState !== 'hidden' && navigator.onLine !== false;
     async function recover() {
-      if (!recoverMetadata || recovering || controller.signal.aborted) return;
+      if (
+        !recoverMetadata ||
+        recovering ||
+        controller.signal.aborted ||
+        !canRead()
+      )
+        return;
       recovering = true;
       try {
         // Sequential requests avoid flooding the API when migrating a large history.
@@ -23,7 +30,12 @@ export function useSavedOrders({ recoverMetadata = true }: { recoverMetadata?: b
                 Date.parse(order.created_at) < Date.now() - 365 * 86400000) &&
               !attempted.has(order.token),
           );
-          if (!missing || controller.signal.aborted) break;
+          if (
+            !missing ||
+            controller.signal.aborted ||
+            !canRead()
+          )
+            break;
           attempted.add(missing.token);
           try {
             const order = await api<Order>('/orders/' + encodeURIComponent(missing.token), {
@@ -67,12 +79,17 @@ export function useSavedOrders({ recoverMetadata = true }: { recoverMetadata?: b
     window.addEventListener(ORDER_HISTORY_CHANGED, sync);
     window.addEventListener('storage', storage);
     window.addEventListener('online', online);
+    const visible = () => {
+      if (document.visibilityState === 'visible') void recover();
+    };
+    document.addEventListener('visibilitychange', visible);
     sync();
     return () => {
       controller.abort();
       window.removeEventListener(ORDER_HISTORY_CHANGED, sync);
       window.removeEventListener('storage', storage);
       window.removeEventListener('online', online);
+      document.removeEventListener('visibilitychange', visible);
     };
   }, [recoverMetadata]);
   return orders;

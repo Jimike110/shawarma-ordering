@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { api } from '@/shared/api/client';
 import { usePolling } from '@/shared/hooks/usePolling';
 import { type Store } from '@/shared/api/types';
@@ -9,8 +9,11 @@ const PickupStoresContext = createContext<ReturnType<typeof usePolling<Store[]>>
 const selectedKey = 'shawarma-pickup-store';
 
 export function PickupStoresProvider() {
+  const { pathname, search } = useLocation();
+  const picker = pathname === '/' || pathname === '/locations' || new URLSearchParams(search).get('pickup') === '1';
+  const help = pathname === '/help';
   const load = useCallback((signal: AbortSignal) => api<Store[]>('/stores', { signal }), []);
-  const value = usePolling(load, 15000);
+  const value = usePolling(load, picker ? 30000 : null, picker || help);
   return (
     <PickupStoresContext.Provider value={value}>
       <Outlet />

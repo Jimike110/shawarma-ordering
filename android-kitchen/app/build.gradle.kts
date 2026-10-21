@@ -12,8 +12,8 @@ android {
         applicationId = "ru.yasha.kitchen"
         minSdk = 26
         targetSdk = 36
-        versionCode = providers.gradleProperty("appVersionCode").orElse("3").get().toInt()
-        versionName = providers.gradleProperty("appVersionName").orElse("1.0.2").get()
+        versionCode = providers.gradleProperty("appVersionCode").orElse("4").get().toInt()
+        versionName = providers.gradleProperty("appVersionName").orElse("1.0.3").get()
         buildConfigField("String", "KITCHEN_ORIGIN", "\"$kitchenOrigin\"")
     }
     buildFeatures { buildConfig = true }

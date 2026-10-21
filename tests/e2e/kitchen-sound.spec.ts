@@ -29,7 +29,9 @@ test('kitchen plays the selected local recording with default sound and mute/rel
     };
   });
   let orders: object[] = [];
-  await page.route('**/api/staff/stores/1/orders', (route) => route.fulfill({ json: orders }));
+  await page.route(/\/api\/staff\/stores\/1\/orders(?:\?.*)?$/, (route) =>
+    route.fulfill({ json: orders }),
+  );
   const audioDownload = page.waitForResponse((r) =>
     r.url().endsWith('/audio/new-order-313025.mp3'),
   );

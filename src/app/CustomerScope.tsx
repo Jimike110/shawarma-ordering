@@ -10,7 +10,7 @@ export function CustomerScope({ neutral = false }: { neutral?: boolean }) {
   return (
     <MenuProvider
       key={slug ?? 'original'}
-      endpoint={slug ? '/stores/' + encodeURIComponent(slug) + '/menu' : '/menu'}
+      endpoint={neutral ? null : slug ? '/stores/' + encodeURIComponent(slug) + '/menu' : '/menu'}
     >
       <CustomerCart neutral={neutral} />
     </MenuProvider>

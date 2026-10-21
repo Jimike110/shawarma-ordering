@@ -42,7 +42,7 @@ export function HistoryPanel({
       ),
     [endpoint, status, before, storeId],
   );
-  const q = usePolling(load, 15000);
+  const q = usePolling(load, before ? null : 60000);
   const change = (next: string) => {
     if (owner) {
       const p = new URLSearchParams(params);

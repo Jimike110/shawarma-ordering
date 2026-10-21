@@ -3,6 +3,7 @@ export class ApiError extends Error {
     message: string,
     public status: number,
     public code?: string,
+    public retryAfterMs?: number,
   ) {
     super(message);
   }
@@ -53,7 +54,12 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
       fetch('/api' + path, {
         ...options,
         credentials: options.credentials ?? 'same-origin',
-        cache: 'no-store',
+        cache:
+          options.cache ??
+          (/^\/privacy\/versions\/[1-9]\d*$/.test(path) &&
+          (!options.method || options.method === 'GET')
+            ? 'default'
+            : 'no-store'),
         headers,
         signal: controller.signal,
       });
@@ -78,6 +84,9 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
         data?.error ?? 'Не удалось выполнить запрос. Попробуйте ещё раз.',
         response.status,
         data?.code,
+        response.headers.has('Retry-After')
+          ? retryDelay(response.headers.get('Retry-After')!)
+          : undefined,
       );
     }
     if (data === null) throw new Error('Сервер вернул некорректный ответ.');
@@ -89,6 +98,13 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
 }
 
 export const json = (value: unknown) => JSON.stringify(value);
+
+function retryDelay(value: string) {
+  const seconds = Number(value);
+  return (
+    Math.max(0, Number.isFinite(seconds) ? seconds * 1000 : Date.parse(value) - Date.now()) || 0
+  );
+}
 
 export const errorMessage = (error: unknown) =>
   error instanceof TypeError

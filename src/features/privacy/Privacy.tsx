@@ -24,7 +24,7 @@ export function Privacy({
       ),
     [version],
   );
-  const { data, loading, error, refresh } = usePolling(load, 60000);
+  const { data, loading, error, refresh } = usePolling(load, null);
   return (
     <main className="container privacy-page">
       <Link to="/" className="back-link">

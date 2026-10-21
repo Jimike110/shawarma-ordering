@@ -21,7 +21,7 @@ export function TodaySummary({ storeId }: { storeId: string }) {
       ),
     [today, storeId],
   );
-  const q = usePolling(load, 30000);
+  const q = usePolling(load, 60000);
   return (
     <section className="owner-section">
       <div className="owner-section-heading">

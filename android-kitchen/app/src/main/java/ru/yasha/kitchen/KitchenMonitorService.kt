@@ -16,6 +16,10 @@ object MonitorHealth {
     @Volatile var error = ""
     @Volatile var revoked = false
     @Volatile var audioReady = false
+    @Volatile var syncStore = 0L
+    @Volatile var ordersRevision = ""
+    @Volatile var menuRevision = ""
+    @Volatile var syncProtocol = 0
 }
 
 class KitchenMonitorService : Service() {
@@ -97,6 +101,12 @@ class KitchenMonitorService : Service() {
             if (destroyed) return
             require(result.getLong("store_id") == c.store)
             count = result.getJSONArray("orders").length()
+            // Only advertise synchronization after a successful, store-checked
+            // feed. Older backends keep the ordinary WebView fallback.
+            MonitorHealth.syncStore = c.store
+            MonitorHealth.ordersRevision = result.optString("orders_revision", "")
+            MonitorHealth.menuRevision = result.optString("menu_revision", "")
+            MonitorHealth.syncProtocol = result.optInt("sync_protocol", 0)
             synchronized(schedule) { schedule.reconcile(count > 0); if (!schedule.pending) audio.stop() }
             MonitorHealth.lastSuccess = SystemClock.elapsedRealtime()
             MonitorHealth.error = ""
@@ -160,6 +170,10 @@ class KitchenMonitorService : Service() {
         wakeLock?.let { if (it.isHeld) it.release() }
         MonitorHealth.running = false
         MonitorHealth.lastSuccess = 0L
+        MonitorHealth.syncStore = 0L
+        MonitorHealth.ordersRevision = ""
+        MonitorHealth.menuRevision = ""
+        MonitorHealth.syncProtocol = 0
         super.onDestroy()
     }
     companion object {

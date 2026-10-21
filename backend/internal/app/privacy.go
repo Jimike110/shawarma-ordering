@@ -180,6 +180,9 @@ func (a *API) privacyPublic(w http.ResponseWriter, r *http.Request) {
 		fail(w, problem(404, "Документы оператора ещё не опубликованы. Новые заказы недоступны."))
 		return
 	}
+	if id != "" {
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	}
 	reply(w, 200, d)
 }
 func (a *API) privacyOwner(w http.ResponseWriter, r *http.Request) {

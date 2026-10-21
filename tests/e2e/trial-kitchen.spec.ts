@@ -71,7 +71,7 @@ test('owner approves shared devices, tablets retain access and rotation revokes 
       updated_at: now,
       estimated_ready_at: new Date(Date.now() + 900000).toISOString(),
     }));
-    await page.route('**/api/staff/stores/1/orders', (route) =>
+    await page.route(/\/api\/staff\/stores\/1\/orders(?:\?.*)?$/, (route) =>
       route.fulfill({ json: sampleQueue }),
     );
     await page.getByRole('button', { name: 'Обновить кухню', exact: true }).click();
@@ -112,7 +112,7 @@ test('owner approves shared devices, tablets retain access and rotation revokes 
     });
     await page.getByRole('button', { name: 'Обновить кухню', exact: true }).click();
     await expect.poll(() => newLane.evaluate((e) => e.scrollTop)).toBeGreaterThan(150);
-    await page.unroute('**/api/staff/stores/1/orders');
+    await page.unroute(/\/api\/staff\/stores\/1\/orders(?:\?.*)?$/);
     const enrollment = await second.request.post('/api/auth/login', {
       headers: { Origin: origin },
       data: { username, password: shared.password, device_label: label + ' · 2' },

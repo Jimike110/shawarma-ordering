@@ -90,7 +90,7 @@ export function ActivityPanel({
       ),
     [endpoint, before, storeId],
   );
-  const q = usePolling(load, 15000);
+  const q = usePolling(load, before ? null : 60000);
   const events = [...(owner ? [] : older), ...(q.data ?? [])];
   return (
     <section>

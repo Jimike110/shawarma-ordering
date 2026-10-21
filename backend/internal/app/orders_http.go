@@ -43,7 +43,12 @@ func (a *API) track(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) orders(w http.ResponseWriter, r *http.Request) {
-	o, e := a.Store.Orders(r.Context())
+	active := r.URL.Query().Get("scope")
+	if active != "" && active != "active" {
+		fail(w, problem(400, "Некорректный фильтр очереди."))
+		return
+	}
+	o, e := a.Store.queueOrders(r.Context(), active == "active")
 	if e != nil {
 		fail(w, e)
 		return

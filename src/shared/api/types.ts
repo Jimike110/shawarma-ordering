@@ -67,6 +67,8 @@ export interface Settings {
 }
 
 export interface Menu {
+  menu_revision?: string;
+  next_intake_change?: string | null;
   products: Product[];
   settings: Settings;
   accepting_orders: boolean;
