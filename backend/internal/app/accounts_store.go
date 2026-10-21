@@ -49,7 +49,7 @@ func (s *Store) account(ctx context.Context, id int64) (Account, error) {
 }
 
 func (s *Store) Accounts(ctx context.Context) ([]Account, error) {
-	rows, e := s.DB.QueryContext(ctx, "SELECT "+accountCols+" FROM staff_accounts WHERE account_type='person' ORDER BY active DESC,display_name,id")
+	rows, e := s.DB.QueryContext(ctx, "SELECT "+accountCols+" FROM staff_accounts WHERE account_type='person' AND owner ORDER BY active DESC,display_name,id")
 	if e != nil {
 		return nil, e
 	}

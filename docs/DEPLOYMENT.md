@@ -23,15 +23,86 @@ Before real customer/staff data is used:
 - Verify Russian production processing/storage locations, including logs, backups, support access and contractors; see [privacy operations](PRIVACY_OPERATIONS.md).
 - Approve hosting, ownership of accounts/domain, costs, access and support arrangements.
 - Back up and rehearse migrations on an isolated database.
-- Create the owner and real staff assignments; test permissions and session persistence.
+- Create the owner, shared store logins and approved devices; test permissions and session persistence.
 - Confirm the actual menu, address, hours, availability, ingredients/allergens and contact route.
 - Verify checkout, exact retries, private tracking and kitchen fulfilment together.
 - Configure restricted encrypted backups, independent journal storage, restoration, maintenance and external alerts.
 - Agree the launch date only after readiness checks pass.
 
-The supplied Docker/server components can be used in a separately designed hosting arrangement, but the repository does not provision Russian production infrastructure, TLS ingress, a scheduler or alerting. Do not publish Vite as a production service.
+The [VPS configuration](#ubuntu-vps-fresh-installation) supplies optional HTTPS ingress for the built application. It does not purchase infrastructure, arrange independent backup storage, schedule privacy cleanup or configure external alerting. Do not publish Vite as a production service.
 
 Netlify/Neon demonstration configuration does not resolve those requirements.
+
+## Ubuntu VPS: fresh installation
+
+Use this path for an **empty target database**, not a full-database migration. It does not transfer accounts, orders, settings or the approved menu. Import reviewed content separately before launch; the seeded demonstration menu is not the live menu.
+
+Requirements: Ubuntu 24.04, Docker Engine with Compose, Bash/OpenSSL, a checked-out repository owned by the deployment user, and a business-controlled domain. The examples use `/opt/yasha/app` and Compose project `yasha`; keep the project name and all three files consistent on every invocation. Changing the project name selects different volumes.
+
+### Configure and build privately
+
+Run in the **VPS SSH terminal**:
+
+```bash
+cd /opt/yasha/app
+bash scripts/setup-vps-env.sh example.ru
+sudo install -d -o 10001 -g 10001 -m 0700 /var/lib/shawarma/privacy-journal
+
+dc() {
+  sudo docker compose -p yasha -f compose.yaml -f compose.privacy.yaml -f compose.vps.yaml "$@"
+}
+dc config --quiet
+dc build api web
+```
+
+Replace `example.ru` with the purchased domain. The helper creates a mode-0600 `.env` without displaying secrets and refuses to overwrite any existing `.env`. Do not regenerate secrets once the installation contains data. A restore or full migration must preserve its original `SESSION_SECRET` and deletion journal instead. Do not print full `docker compose config` output: it includes secrets. The `dc` function lasts only for the current shell; define it again after reconnecting.
+
+The VPS override disables automatic migrations and forces secure cookies. PostgreSQL/API have no host ports; the built frontend is reachable only on VPS loopback port 5173. Public ingress is behind the opt-in `public` profile. Docker-published ports bypass UFW, so retain these bindings.
+
+Once the build succeeds, initialize **only this fresh target**, stopping on any error:
+
+```bash
+dc up -d --wait db
+dc run --rm --no-deps api migrate
+```
+
+Bootstrap the first owner with a personal password of 15–128 characters. Authenticate sudo **before** piping the hidden password to the CLI:
+
+```bash
+sudo -v
+read -r -s -p 'New owner password: ' owner_password
+printf '\n'
+printf '%s\n' "$owner_password" | dc run --rm -T --no-deps api staff-admin -mode bootstrap -username owner -name 'Владелец'
+unset owner_password
+```
+
+Start the private services and check them:
+
+```bash
+dc up -d --wait api web
+dc ps
+curl --fail --silent --show-error http://127.0.0.1:5173/api/health
+```
+
+Secure cookies require HTTPS for staff login. This loopback HTTP check only proves basic service routing; it is not an authenticated acceptance test. Do not disable secure cookies to log in over a public IP. Transfer the reviewed [current public menu/settings](MENU_SOURCE.md#transfer-current-public-settings-and-menu) while ingress is stopped; the fresh-import flow leaves all points unpublished.
+
+### Prepare public ingress, then release separately
+
+Point the domain's A record to the VPS public IPv4. Remove/correct stale AAAA records unless that IPv6 address serves this installation. Check DNS from independent resolvers before starting ingress. Validate the proxy configuration without starting its server:
+
+```bash
+dc run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+```
+
+After approval to expose the instance, `dc --profile public up -d caddy` enables ports 80/443 and automatic certificate issuance. Preserve the `caddy_data` volume across updates. Do not use `down -v`. Caddy sends `/api/*` directly to Go and overwrites `X-Real-IP` with the direct client's address; do not add another public proxy/CDN without revisiting that trust boundary. Other routes retain nginx's website/Telegram security headers. Request access/error logging is suppressed to avoid retaining private paths; lifecycle/TLS logs remain bounded.
+
+Before accepting customers, complete the production launch gates above: approved menu/settings transfer, privacy documents, private tracking, multi-device kitchen/APK tests, actual backups/restoration and monitoring. Do not publish legal documents or enable cleanup as part of infrastructure setup.
+
+`dc --profile operations up -d backups` enables the existing daily **local** database dumps with a maximum 14-day retention. Those dumps are neither encrypted nor an independent off-server backup. Arrange restricted encrypted copies in approved Russian storage and verify restoration. The separate journal bind directory survives database-volume restoration, but a directory on this same VPS is not independent disaster-recovery storage: replicate its current contents outside database snapshots and preserve its key.
+
+The standalone Go server supplies its security-maintenance loop and, when explicitly enabled, its Telegram dispatcher. Do not also run the Netlify scheduled dispatcher for this deployment. Privacy retention still requires its own reviewed activation and hourly scheduler; see [privacy operations](PRIVACY_OPERATIONS.md). Telegram stays disabled in the generated environment until its production bot, disclosures and webhook have been configured and checked.
+
+For upgrades, preserve `.env`, volumes, the journal and signing keys; back up, build matching images, run explicit migrations, then recreate `api`/`web`. Follow the safe upgrade sequence below. This configuration does not itself implement rollback or a zero-downtime release.
 
 ## Safe upgrade sequence
 
@@ -148,7 +219,7 @@ unset owner_password
 
 Use `-mode recovery` only for a reviewed recovery. The command receives the password on stdin; do not put it in arguments.
 
-Legacy named bcrypt accounts can be imported with `staff-admin -mode import` and deliberately supplied `STAFF_USERS`. They become workers at original store 1 and require a password change. Shared environment kitchen passwords do not authenticate runtime users.
+Personal staff import is retired: `staff-admin -mode import` refuses to run. Use shared kitchen logins created by the owner. Migration `014_shared_kitchen_only.sql` disables old personal non-owner accounts and revokes their sessions without removing historical actors; deploy the matching backend/frontend after explicit migration. Shared environment kitchen passwords do not authenticate runtime users.
 
 ### Runtime settings
 
@@ -191,7 +262,7 @@ Functions do not run the standalone server's hourly maintenance loop or Compose 
 
 ## Trial kitchen cutover
 
-Back up and rehearse migrations `005_kitchen_devices.sql`/`006_toppings.sql` on disposable data before upgrading the API/frontend together. Create shared store access through the owner dashboard, approve retained devices, and review/disable obsolete individual worker accounts explicitly. Do not delete historical actors. Back up the Android signing key separately; install the [matching signed APK](../android-kitchen/README.md) without deploying an incompatible origin/backend combination.
+Back up and rehearse migrations `005_kitchen_devices.sql`/`006_toppings.sql` on disposable data before upgrading the API/frontend together. Create shared store access through the owner dashboard, approve retained devices, and apply `014_shared_kitchen_only.sql` to retire individual worker/manager access. Do not delete historical actors. Back up the Android signing key separately; install the [matching signed APK](../android-kitchen/README.md) without deploying an incompatible origin/backend combination.
 
 The trial gate includes owner menu/branding approval, actual Teclast tests in both orientations and with the screen locked, and an operating-day soak. Check coverage with zero connected devices: it must warn while intake continues. All existing infrastructure/privacy/backup gates still apply. These repository changes do not authorize publishing documents, activating retention, deploying or changing production data.
 

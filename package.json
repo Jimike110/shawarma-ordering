@@ -13,7 +13,7 @@
     "test:e2e": "playwright test",
     "build:netlify": "node scripts/build-netlify.mjs",
     "check:structure": "node scripts/check-structure.mjs && node --test scripts/check-structure.test.mjs",
-    "check": "npm run check:structure && npm run test && node --test scripts/telegram-functions.test.mjs && npm run build"
+    "check": "npm run check:structure && npm run test && node --test scripts/telegram-functions.test.mjs scripts/prepare-vps-transfer.test.mjs && npm run build"
   },
   "dependencies": {
     "leaflet": "^1.9.4",

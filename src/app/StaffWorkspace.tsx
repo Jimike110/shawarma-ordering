@@ -42,7 +42,7 @@ export function StaffStorePicker() {
             <h2>{s.settings.shop_name}</h2>
             <p>{s.settings.address}</p>
             <span>
-              {s.role === 'manager' ? 'Управляющий' : 'Сотрудник'} · {s.intake_message}
+              {s.role === 'owner' ? 'Владелец' : 'Кухня'} · {s.intake_message}
             </span>
           </Link>
         ))}

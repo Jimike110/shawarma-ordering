@@ -11,7 +11,7 @@ Provider billing copies only safe order numbers, store/item quantities, prices a
 - **Operator:** the company or individual entrepreneur operating the shop and deciding why/how personal data is processed. A shop brand is not its legal identity.
 - **Processor/contractor:** a party processing data under the operator's instructions, potentially including hosting and developer support.
 - **Policy:** public information about processing, contacts, rights, recipients and retention.
-- **Consent:** a separate affirmative choice for the optional guest name/comment.
+- **Consent:** a separate affirmative choice for the optional preparation comment. Checkout does not ask for a name; historical names and exact pending requests from older clients remain subject to the same protections and retention.
 - **Deletion journal:** minimal authenticated intentions kept independently of restorable database snapshots, so restoration does not resurrect erased content.
 
 A privacy-policy link is not blanket consent. Necessary order processing and optional fields have separate purposes. Final wording, processing instructions, staff grounds and contractor arrangements require operator approval.
@@ -35,17 +35,19 @@ Use this sequence for a fresh database or an upgrade introducing migration `004_
 1. Back up and rehearse migrations. They add privacy structures, mark historical consent unknown and preserve records. A legacy `updated_at` may become a labelled retention reference; it must not become a fabricated cooking-time event.
 2. Create/recover the owner, then open `/owner/privacy` through **Персональные данные**.
 3. In **Документы**, enter the operator's actual legal name, company/ИП type, INN, OGRN/OGRNIP, address and privacy-contact email.
-4. Describe contractors, actual processing/storage/log/backup locations and staff-processing grounds. Leave unknown information blank until confirmed; do not derive it from the brand.
+4. Describe contractors, actual processing/storage/log/backup locations and access-administration processing grounds. Leave unknown information blank until confirmed; do not derive it from the brand.
 5. Review the generated policy and separate consent. Obtain the operator's approval of purposes, recipients, legal bases, rights handling and periods, including the proposed three-year evidence period.
 6. Save the draft, review its saved version and publish with recent owner password confirmation.
 
 Publishing requires complete fields, the current saved revision and approval. Published versions are immutable. Later edits create a draft; publication creates another version. Do not rewrite older published text that an order relied on.
 
+Template `ru-2026-10-v6` describes shared store access without personal employee profiles, separate owner/provider access and retention of historical disabled personal accounts. The editor retains the `staff_basis` API key for compatibility but labels it **Основания обработки данных для управления доступом**. Review existing draft wording with the operator; upgrading code does not publish or alter an existing published document.
+
 **Without a published version, new ordering is blocked.** Existing-order fulfilment, tracking and accepted identical retries remain available. Publishing does not activate cleanup and is not permission to launch on unsuitable infrastructure.
 
 ## Checkout behaviour
 
-Customers can order by number without name/comment consent. Optional text requires a separate, initially unchecked consent; unconsented text is rejected rather than silently discarded.
+Customers order and collect by number without providing a name. The optional preparation comment requires separate, initially unchecked consent; unconsented text is rejected rather than silently discarded. The API still accepts consented legacy name fields and preserves exact saved retries. Existing published documents are immutable; removing the input does not rewrite those versions or erase historical orders.
 
 Checkout records the displayed notice version. Accepted optional-field consent records its purpose, immutable version and server timestamp transactionally with the order. No additional raw IP/fingerprint is collected merely as consent evidence.
 
@@ -182,7 +184,7 @@ The Compose backup service prunes its files before attempts; it does not configu
 
 Blocking hides disputed optional fields/free text from operational responses. Erasure does not cancel the order. Correction requires recorded consent and a still-valid purpose; erased fields cannot be restored by this workflow. Exports must not become permanent unprotected local copies.
 
-Workers/managers cannot administer these cases. The application does not introduce passport uploads, verify identity automatically or send the operator's response.
+Shared kitchen accounts cannot administer these cases. The application does not introduce passport uploads, verify identity automatically or send the operator's response.
 
 ## Destruction evidence
 

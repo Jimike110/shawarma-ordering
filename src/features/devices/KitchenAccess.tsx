@@ -77,11 +77,7 @@ export function KitchenAccessPanel({
       done,
     );
   }
-  function accountAction(
-    store: Store,
-    account: StaffAccount,
-    kind: 'rotate' | 'disable' | 'end',
-  ) {
+  function accountAction(store: Store, account: StaffAccount, kind: 'rotate' | 'disable' | 'end') {
     setConfirm({
       title:
         kind === 'rotate'
@@ -194,8 +190,9 @@ export function KitchenAccessPanel({
         <>
           <p className="fine-print">
             Один логин точки, несколько подтверждённых устройств. Только работа с заказами и
-            доступностью. Личные аккаунты владельцев и управляющих остаются отдельными. Перед
-            переходом отключите прежние индивидуальные аккаунты работников в списке ниже.
+            доступностью. Учётные записи сотрудников не нужны. Управление точками, меню и отчётами
+            доступно владельцу через его отдельный вход. При смене персонала выдайте новый пароль
+            точки и проверьте список подтверждённых устройств.
           </p>
           {devices.length > 0 && (
             <div className="kitchen-device-list">
@@ -282,8 +279,7 @@ export function KitchenAccessPanel({
         <section className="panel temporary-password" role="status">
           <h3>Пароль точки — показан один раз</h3>
           <p>
-            Сохраните в защищённом месте. Это общий пароль кухни; менять его может только
-            владелец.
+            Сохраните в защищённом месте. Это общий пароль кухни; менять его может только владелец.
           </p>
           <code>{secret}</code>
           <div className="form-actions">
@@ -296,9 +292,7 @@ export function KitchenAccessPanel({
                   );
                   return;
                 }
-                void navigator.clipboard
-                  .writeText(secret)
-                  .catch((e) => setError(errorMessage(e)));
+                void navigator.clipboard.writeText(secret).catch((e) => setError(errorMessage(e)));
               }}
             >
               Скопировать
@@ -363,11 +357,7 @@ export function KitchenAccessPanel({
             >
               Подтвердить
             </button>
-            <button
-              className="button secondary"
-              disabled={busy}
-              onClick={() => setConfirm(null)}
-            >
+            <button className="button secondary" disabled={busy} onClick={() => setConfirm(null)}>
               Отмена
             </button>
           </div>

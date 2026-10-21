@@ -65,8 +65,7 @@ func TestPickupLocationPermissionsAndSnapshots(t *testing.T) {
 	if e != nil || retry.ID != receipt.ID || retry.Shop == nil || retry.Shop.Latitude == nil || *retry.Shop.Latitude != lat {
 		t.Fatal("location change rewrote an accepted receipt/retry", e)
 	}
-	fixtureAccount(t, s, "pickupworker", []Membership{{1, "worker"}}, false)
-	worker := loginAccount(t, a, "pickupworker", testPassword)
+	_, worker, _ := fixtureKitchenSession(t, s, 1)
 	mustStatus(t, call(t, a, "PUT", "/api/staff/stores/1/settings", st, worker, a.Config.Origin), 403)
 	mustStatus(t, call(t, a, "PATCH", "/api/staff/stores/1/operations", map[string]any{"latitude": 1, "longitude": 2}, worker, a.Config.Origin), 400)
 	mustStatus(t, call(t, a, "GET", "/api/staff/stores/999/menu", nil, worker, ""), 403)

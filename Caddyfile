@@ -1,0 +1,21 @@
+{
+	# HTTP error events can contain private request paths. Keep lifecycle/TLS logs,
+	# but do not enable access logs or retain request-bearing HTTP error events.
+	log default {
+		exclude http.log.access http.log.error
+	}
+}
+
+{$APP_DOMAIN} {
+	# Route directly to Go: sending API traffic through nginx would replace the
+	# customer's address with the proxy address and combine their throttle limits.
+	handle /api/* {
+		reverse_proxy api:8080 {
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	handle {
+		reverse_proxy web:80
+	}
+}

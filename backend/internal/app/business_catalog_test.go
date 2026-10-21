@@ -14,10 +14,8 @@ import (
 func TestBusinessCatalogPermissionsPropagationAndRetries(t *testing.T) {
 	s, a, owner := accessFixture(t)
 	second := fixtureShop(t, a, owner)
-	fixtureAccount(t, s, "manager", []Membership{{1, "manager"}, {second.ID, "worker"}}, false)
-	manager := loginAccount(t, a, "manager", testPassword)
-	fixtureAccount(t, s, "worker", []Membership{{1, "worker"}}, false)
-	worker := loginAccount(t, a, "worker", testPassword)
+	_, manager, _ := fixtureKitchenSession(t, s, second.ID)
+	_, worker, _ := fixtureKitchenSession(t, s, 1)
 	for _, cookie := range []*http.Cookie{manager, worker} {
 		mustStatus(t, call(t, a, "GET", "/api/owner/menu", nil, cookie, ""), 403)
 		mustStatus(t, call(t, a, "POST", "/api/owner/menu/products", Product{}, cookie, a.Config.Origin), 403)
@@ -189,8 +187,7 @@ func TestLegacyExtraAvailabilityIsLocalAndNarrow(t *testing.T) {
 	p := masters[0].Product
 	p.Options = []ProductOption{{ID: "local-extra", Label: "Extra", Price: 40}}
 	mustStatus(t, call(t, a, "PUT", "/api/owner/menu/products/1", p, owner, a.Config.Origin), 200)
-	fixtureAccount(t, s, "worker", []Membership{{1, "worker"}}, false)
-	worker := loginAccount(t, a, "worker", testPassword)
+	_, worker, _ := fixtureKitchenSession(t, s, 1)
 	path := "/api/staff/stores/1/products/1/options/local-extra/availability"
 	mustStatus(t, call(t, a, "PATCH", path, map[string]any{"available": false, "price": 0}, worker, a.Config.Origin), 400)
 	mustStatus(t, call(t, a, "PATCH", path, map[string]bool{"available": false}, worker, a.Config.Origin), 200)

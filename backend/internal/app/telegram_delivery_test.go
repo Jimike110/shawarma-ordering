@@ -126,8 +126,7 @@ func TestTelegramOwnerRecoveryAndRoleBoundaries(t *testing.T) {
 		t.Fatal(e)
 	}
 	owner := loginAccount(t, a, "owner", testPassword)
-	fixtureAccount(t, s, "worker", []Membership{{1, "worker"}}, false)
-	worker := loginAccount(t, a, "worker", testPassword)
+	_, worker, _ := fixtureKitchenSession(t, s, 1)
 	path := "/api/owner/telegram/recover"
 	body := map[string]bool{"retry_failed": true}
 	mustStatus(t, call(t, a, "POST", path, body, nil, a.Config.Origin), 401)

@@ -96,10 +96,9 @@ func TestOwnerReportStoreFiltersAndScopedIsolation(t *testing.T) {
 			}
 		}
 	}
-	fixtureAccount(t, s, "report-manager", []Membership{{1, "manager"}}, false)
-	manager := loginAccount(t, a, "report-manager", testPassword)
+	_, kitchen, _ := fixtureKitchenSession(t, s, 1)
 	for _, endpoint := range []string{"history", "activity"} {
-		rr := call(t, a, "GET", fmt.Sprintf("/api/staff/stores/1/%s?store_id=%d", endpoint, second.ID), nil, manager, "")
+		rr := call(t, a, "GET", fmt.Sprintf("/api/staff/stores/1/%s?store_id=%d", endpoint, second.ID), nil, owner, "")
 		mustStatus(t, rr, 200)
 		var rows []struct {
 			StoreID int64 `json:"store_id"`
@@ -111,5 +110,6 @@ func TestOwnerReportStoreFiltersAndScopedIsolation(t *testing.T) {
 			}
 		}
 	}
-	mustStatus(t, call(t, a, "GET", "/api/owner/activity?store_id=1", nil, manager, ""), 403)
+	mustStatus(t, call(t, a, "GET", "/api/owner/activity?store_id=1", nil, kitchen, ""), 403)
+	mustStatus(t, call(t, a, "GET", "/api/staff/stores/1/history", nil, kitchen, ""), 403)
 }

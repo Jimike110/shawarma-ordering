@@ -58,8 +58,8 @@ test('staff contexts survive repeated kitchen and provider hot updates', async (
       await expect.poll(() => updates).toBeGreaterThan(before);
       await page.waitForLoadState('networkidle');
     }
-    await page.getByRole('link', { name: 'Сотрудники', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Сотрудники', exact: true })).toBeVisible();
+    await page.getByRole('link', { name: 'Доступ', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Доступ', exact: true })).toBeVisible();
     await page.getByRole('link', { name: 'Обзор', exact: true }).click();
     await expect(
       page.getByRole('heading', { name: 'Управление бизнесом', exact: true }),

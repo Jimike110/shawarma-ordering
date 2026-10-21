@@ -38,8 +38,8 @@ test('lost checkout response and rate-limited retry preserve one exact order acr
   await page.getByRole('button', { name: 'В корзину: Классическая' }).click();
   await page.getByRole('button', { name: 'Открыть корзину' }).click();
   await page.getByRole('button', { name: 'Оформить заказ' }).click();
-  const name = 'Повтор ' + Date.now();
-  await page.getByLabel('Ваше имя').fill(name);
+  const note = 'Проверка повтора ' + Date.now();
+  await page.getByLabel('Комментарий к заказу').fill(note);
   await page.getByRole('checkbox', { name: /Даю отдельное/ }).check();
   const payloads: string[] = [];
   let attempt = 0;
@@ -59,7 +59,7 @@ test('lost checkout response and rate-limited retry preserve one exact order acr
   });
   await page.getByRole('button', { name: /Заказать ·/ }).click();
   await expect(page.getByRole('button', { name: /Повторить отправку/ })).toBeVisible();
-  await expect(page.getByLabel('Ваше имя')).toBeDisabled();
+  await expect(page.getByLabel('Комментарий к заказу')).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Добавить: Классическая' })).toHaveCount(0);
   await page.getByRole('button', { name: /Повторить отправку/ }).click();
   await expect(page.getByRole('alert')).toContainText('Слишком много попыток.');
@@ -70,7 +70,8 @@ test('lost checkout response and rate-limited retry preserve one exact order acr
   expect(payloads).toHaveLength(3);
   expect(new Set(payloads).size).toBe(1);
   const orders = await (await request.get('/api/kitchen/orders')).json();
-  const matching = orders.filter((o: { name: string }) => o.name === name);
+  expect(JSON.parse(payloads[0]).name).toBe('');
+  const matching = orders.filter((o: { note: string }) => o.note === note);
   expect(matching).toHaveLength(1);
   expect(matching[0].items[0].quantity).toBe(1);
   await mutate(
@@ -118,8 +119,6 @@ test('customizations have independent quantities, correct totals, and historic r
     await expect(page.locator('.cart-dialog[open] .cart-line')).toHaveCount(2);
     await expect(page.locator('.cart-dialog[open] .cart-summary')).toContainText('630');
     await page.getByRole('button', { name: 'Оформить заказ' }).click();
-    await page.getByLabel('Ваше имя').fill('Опции ' + Date.now());
-    await page.getByRole('checkbox', { name: /Даю отдельное/ }).check();
     await page.getByRole('button', { name: /Заказать ·/ }).click();
     await expect(page).toHaveURL(/\/track#/);
     const token = page.url().split('#')[1];

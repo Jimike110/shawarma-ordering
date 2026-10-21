@@ -75,7 +75,7 @@ Example for a number-only order; replace product/price/document IDs with the val
 | Field/constraint | Rule |
 | --- | --- |
 | `store_id` | Positive target ID; omission/zero is legacy original store 1 |
-| `name` | Optional; trimmed; at most 60 Unicode characters |
+| `name` | Current checkout sends an empty string. Legacy clients/retries remain supported: optional, trimmed, at most 60 Unicode characters |
 | `note` | Optional; trimmed; at most 500 Unicode characters |
 | `request_key` | 32–80 ASCII letters/digits/hyphens |
 | Basket | 1–30 distinct variant lines, up to 20 units each, 50 total units |
@@ -103,12 +103,12 @@ After receipt expiry, tracking returns 410 and browser history can retain an hon
 | Method | Route | Body/purpose |
 | --- | --- | --- |
 | POST | `/api/auth/login` | `{"username":"anna","password":"…"}` |
-| GET | `/api/auth/me` | Identity, owner flag, account status and memberships |
+| GET | `/api/auth/me` | Identity, account type, owner flag and kitchen store/device context |
 | POST | `/api/auth/logout` | Revoke current session |
 | POST | `/api/auth/change-password` | `{"current_password":"…","password":"…"}` |
 | POST | `/api/auth/reauthenticate` | Confirm current password for sensitive actions |
 
-Login limits apply to both client identity and username. Unknown, disabled and incorrect-password accounts share a public error. Normal sessions last 12 hours. Temporary-password sessions are restricted and shorter; the temporary password expires after 24 hours.
+Login limits apply to both client identity and username. Unknown, disabled, retired personal-worker/manager and incorrect-password logins share a public error. Owner/provider sessions last 12 hours; shared kitchen access follows the device-bound 30-day absolute deadline described below. The UI does not issue temporary employee passwords or request employee contact details.
 
 Personal passwords allow 15–128 characters and use Argon2id. Imported bcrypt hashes remain verifiable until replaced. Password/access changes revoke existing sessions. Personal password change issues a replacement current session.
 
@@ -138,7 +138,7 @@ Adjustment reasons are `refund`, `mistake`, `test`, `other`. PostgreSQL triggers
 
 Prefix: `/api/staff/stores/{storeId}`.
 
-“Staff” below means an assigned worker/manager or an owner. Management means manager at that store or owner.
+“Staff” below means a store-bound shared kitchen account or an owner. Management endpoints require an owner. The internal `worker` role represents a kitchen’s operational permissions; it is not a personal staff account.
 
 | Method | Suffix | Access | Purpose |
 | --- | --- | --- | --- |
@@ -167,7 +167,7 @@ Fields are optional. ETA is 1–120 minutes from now. Valid transitions are `new
 
 Cancellation requires `{"status":"cancelled","cancellation_reason":"Reason shown to the guest"}`; the reason must be nonempty and no longer than 300 characters.
 
-Operational PATCH fields: `paused`, `prep_minutes`, `reason`. A pause needs a reason. Availability PATCH is `{"available":false}`. Unknown/restricted fields are rejected; workers cannot use these requests to edit prices or owner stops.
+Operational PATCH fields: `paused`, `prep_minutes`, `reason`. A pause needs a reason. Availability PATCH is `{"available":false}`. Unknown/restricted fields are rejected; kitchen accounts cannot use these requests to edit prices or owner stops.
 
 ### Products and settings
 
@@ -192,10 +192,10 @@ All require an owner session. **R** additionally requires recent password confir
 | GET | `/api/owner/stores` | | Store states/counts |
 | POST | `/api/owner/stores` | Yes | Create unpublished store |
 | PATCH | `/api/owner/stores/{id}` | Yes | Publish/archive/owner stop |
-| GET | `/api/owner/users` | | All accounts |
-| POST | `/api/owner/users` | Yes | Create account and temporary password |
-| PUT | `/api/owner/users/{id}` | Yes | Update account/access |
-| POST | `/api/owner/users/{id}/reset-password` | Yes | Issue replacement temporary password |
+| GET | `/api/owner/users` | | Owner accounts only (legacy read alias) |
+| POST | `/api/owner/users` | Yes | Retired: 410 |
+| PUT | `/api/owner/users/{id}` | Yes | Retired: 410 |
+| POST | `/api/owner/users/{id}/reset-password` | Yes | Retired: 410 |
 | GET | `/api/owner/menu` | | Business-wide canonical products, including review flags |
 | POST / PUT / DELETE | `/api/owner/menu/products[/{id}]` | | Owner-only content management across all stores |
 | GET | `/api/owner/menu/toppings` | | Shared topping content and dish assignments |
@@ -206,7 +206,7 @@ All require an owner session. **R** additionally requires recent password confir
 
 Store creation: `slug`, `name`, `address`. Lifecycle PATCH: optional `published`, `archived`, `owner_stopped`, `reason`. Archival conflicts while active orders remain.
 
-Account input: `username`, `display_name`, optional `phone`/`email`, `owner`, `active`, and the complete `memberships` array of `{"store_id":1,"role":"worker"}`. Send every assignment, including ones hidden by a UI filter. Creation/reset returns a one-time `temporary_password`; existing passwords are never returned. Resetting one's own password uses the personal-password endpoint instead.
+Personal staff writes are retired, including forged requests to the legacy aliases. Shared credentials use `/api/owner/stores/{id}/kitchen-access`. Owners use `/api/auth/change-password` for their own password; owner/provider bootstrap and recovery remain administrative CLI operations. Migration 014 revokes old personal non-owner accounts/sessions, and authentication rejects these accounts even if manually reactivated. Stored memberships remain only for historical compatibility.
 
 Menu copy: `source_store_id`, `destination_store_id`, `product_ids`, `request_key`. Copies create new unavailable products and do not synchronize menus.
 
@@ -243,7 +243,7 @@ These endpoints do not verify identity automatically, send correspondence, insta
 
 ## Shared kitchen devices and toppings
 
-Shared login accepts `device_label` alongside username/password. New devices return **202** with `approval_required`, `pairing_code`, `expires_at` and `device_label`, plus a secure HttpOnly `kitchen_device` cookie. No business data is exposed before approval. Existing approved devices can authenticate at another store without reapproval. Identity adds `account_type` (`person`/`kitchen`), `kitchen_store_id`, `device_id` and `device_label`. Shared accounts cannot use personal password change.
+Shared login accepts `device_label` alongside username/password. New devices return **202** with `approval_required`, `pairing_code`, `expires_at` and `device_label`, plus a secure HttpOnly `kitchen_device` cookie. No business data is exposed before approval. Existing approved devices can authenticate at another store without reapproval. Identity adds `account_type` (`person` for owners, `kitchen` for shared store access, or `provider`), `kitchen_store_id`, `device_id` and `device_label`. Shared accounts cannot use personal password change.
 
 | Method | Route | Authorization / purpose |
 | --- | --- | --- |
@@ -264,7 +264,7 @@ Health payload: `monitoring`, `audio_ready`, `volume` (0–100), `connection_ok`
 
 Topping fields: `name`, `description`, `image`, `ingredients`, `allergens`, `available`, `extra_price`, `extra_portion`, `standalone_price`, `standalone_portion`, `product_ids`. `standalone_product_id` is server-owned. Both prices are integer rubles. Canonical options add optional `topping_id`, `portion`, `available` while retaining existing option ID checkout format. An omitted availability field on legacy options means available. Each option can be selected once per dish; quantities multiply the full unit price. Receipts snapshot product portions and selected topping labels/portions/prices. Full-product saves cannot overwrite canonical extras. Deleting a standalone offer uses the existing authorized product DELETE and removes its current topping relationships.
 
-Menu copying is retired (`central_menu_required`, 403). Store product/topping content-write aliases also return 403, including for owners, so an old local request cannot silently become a global edit. Owners use `/api/owner/menu/*`; IDs there identify masters, while customer/staff store APIs retain existing local offer IDs. Central updates preserve local availability. New products/toppings start unavailable in every store. Managers/workers retain only local availability controls. Legacy per-dish extras use `PATCH /api/staff/stores/{storeId}/products/{id}/options/{optionId}/availability` with only `available`; canonical topping extras must use the shared local topping switch. Accepted retries and historical snapshots remain unchanged.
+Menu copying is retired (`central_menu_required`, 403). Store product/topping content-write aliases also return 403, including for owners, so an old local request cannot silently become a global edit. Owners use `/api/owner/menu/*`; IDs there identify masters, while customer/staff store APIs retain existing local offer IDs. Central updates preserve local availability. New products/toppings start unavailable in every store. Shared kitchen accounts have only local availability controls. Legacy per-dish extras use `PATCH /api/staff/stores/{storeId}/products/{id}/options/{optionId}/availability` with only `available`; canonical topping extras must use the shared local topping switch. Accepted retries and historical snapshots remain unchanged.
 
 ## Customer support
 

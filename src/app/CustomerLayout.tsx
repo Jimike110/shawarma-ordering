@@ -81,7 +81,7 @@ export function Layout({ neutral = false }: { neutral?: boolean }) {
         )}
         {!inTelegramEntry() && (
           <Link to="/kitchen" className="staff-link">
-            Вход для сотрудников <ArrowUpRight size={14} />
+            Вход для кухни и владельца <ArrowUpRight size={14} />
           </Link>
         )}
       </footer>

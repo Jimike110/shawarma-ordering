@@ -86,7 +86,7 @@ The host Vite proxy defaults to `http://127.0.0.1:8080`. The normal Docker API r
 
 ### Pickup map
 
-No map API key is required for the initial Leaflet/OpenStreetMap integration. Owners/managers configure latitude, longitude, **«Метро или ориентир»** and **«Как найти вход»** under their store's kitchen **«Настройки → Расположение для гостей»**. Supply both coordinates or neither. Do not infer coordinates from an address or geocode every visitor's request.
+No map API key is required for the initial Leaflet/OpenStreetMap integration. Owners configure latitude, longitude, **«Метро или ориентир»** and **«Как найти вход»** under their store's kitchen **«Настройки → Расположение для гостей»**. Supply both coordinates or neither. Do not infer coordinates from an address or geocode every visitor's request.
 
 Migration `007_pickup_locations.sql` adds nullable pins and location descriptions. It seeds only the supplied Белорусская ул., 4 pin when the existing organization link and address match; other stores remain unset. Existing receipt snapshots are unchanged. Apply migrations before releasing the matching API/frontend; local Go requires rebuilding as usual.
 
@@ -117,7 +117,7 @@ Normal Compose builds the API's `DATABASE_URL` from `POSTGRES_PASSWORD` and `db`
 
 Compose also explicitly enables local migrations and proxy trust. Setting a different value in `.env` does not override a literal value in the Compose file.
 
-Legacy `KITCHEN_PASSWORD`, `KITCHEN_PASSWORD_HASH` and `STAFF_USERS` do not authenticate runtime logins. `STAFF_USERS` is accepted only by explicit legacy-account import.
+Legacy `KITCHEN_PASSWORD`, `KITCHEN_PASSWORD_HASH` and `STAFF_USERS` do not authenticate runtime logins. Personal staff import is retired; `STAFF_USERS` is not used.
 
 ## Repository map
 
@@ -147,7 +147,7 @@ See [architecture](ARCHITECTURE.md) for dependency rules, file naming and featur
 
 The browser requests `/api` on the same origin. Vite/nginx proxies those requests to Go; Go validates requests, checks the current account/store and executes PostgreSQL transactions. The Netlify adapter wraps the same API handler.
 
-Core tables represent stores, store settings, products, orders, staff accounts/memberships, sessions and activity. Orders retain purchased item and pickup-location snapshots. Privacy tables hold immutable documents, consent evidence, requests, expiry markers, destruction evidence and archived aggregate statistics.
+Core tables represent stores, store settings, products, orders, owner/shared-kitchen/provider accounts, sessions and activity (old memberships remain for historical compatibility). Orders retain purchased item and pickup-location snapshots. Privacy tables hold immutable documents, consent evidence, requests, expiry markers, destruction evidence and archived aggregate statistics.
 
 Checkout locks the relevant store before validating intake/products. Retry keys distinguish an accepted attempt from a new order. Current prices, menu edits or privacy publication must not turn an accepted retry into a second order.
 

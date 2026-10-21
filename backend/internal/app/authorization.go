@@ -20,7 +20,7 @@ func (a *API) authenticated(next http.HandlerFunc, allowPasswordChange bool) htt
 		}
 		c, e := r.Cookie("staff_session")
 		if e != nil || len(c.Value) != 43 {
-			reply(w, 401, map[string]string{"error": "Войдите в панель сотрудников."})
+			reply(w, 401, map[string]string{"error": "Войдите в рабочую панель."})
 			return
 		}
 		var id, version, deviceID int64
@@ -34,7 +34,7 @@ func (a *API) authenticated(next http.HandlerFunc, allowPasswordChange bool) htt
 			fail(w, ue)
 			return
 		}
-		if e != nil || ue != nil || !u.Active || u.Version != version || (u.PasswordRequired && (u.TemporaryUntil == nil || !time.Now().Before(*u.TemporaryUntil))) {
+		if e != nil || ue != nil || !u.Active || !u.supportedLogin() || u.Version != version || (u.PasswordRequired && (u.TemporaryUntil == nil || !time.Now().Before(*u.TemporaryUntil))) {
 			a.cookie(w, "", -1)
 			reply(w, 401, map[string]string{"error": "Сессия истекла. Войдите снова."})
 			return

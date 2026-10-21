@@ -29,7 +29,7 @@ export function RecoveryScreen({
         <span className="recovery-mark" aria-hidden="true">
           {missing ? <UtensilsCrossed size={26} /> : <TriangleAlert size={26} />}
         </span>
-        <p className="recovery-context">{staff ? 'Панель сотрудников' : 'Заказ с собой'}</p>
+        <p className="recovery-context">{staff ? 'Рабочая панель' : 'Заказ с собой'}</p>
         <h1 id="recovery-title" ref={heading} tabIndex={-1}>
           {missing
             ? 'Страница не найдена'
@@ -43,7 +43,7 @@ export function RecoveryScreen({
             : denied
               ? 'Откройте панель и проверьте вход под своей учётной записью.'
               : 'Попробуйте обновить страницу. Если ошибка повторится, вернитесь ' +
-                (staff ? 'в панель сотрудников.' : 'в меню.')}
+                (staff ? 'в рабочую панель.' : 'в меню.')}
         </p>
         {checkout && (
           <p className="recovery-order-note">

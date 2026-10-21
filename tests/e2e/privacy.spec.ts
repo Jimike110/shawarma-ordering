@@ -8,19 +8,18 @@ test('number-only checkout and separate optional consent', async ({ page }) => {
   await page.getByRole('button', { name: 'Оформить заказ' }).click();
   const consent = page.getByRole('checkbox', { name: /Даю отдельное/ });
   await expect(consent).not.toBeChecked();
-  await page.getByLabel('Ваше имя').fill('Неотправленное имя');
+  await expect(page.getByLabel('Ваше имя')).toHaveCount(0);
+  await page.getByLabel('Комментарий к заказу').fill('Без лука');
   let submissions = 0;
   page.on('request', (r) => {
     if (r.method() === 'POST' && r.url().endsWith('/api/orders')) submissions++;
   });
   await page.getByRole('button', { name: /Заказать ·/ }).click();
   await expect(
-    page.getByText(
-      'Для имени и комментария отметьте отдельное согласие или оставьте поля пустыми.',
-    ),
+    page.getByText('Для комментария отметьте отдельное согласие или оставьте его пустым.'),
   ).toBeVisible();
   expect(submissions).toBe(0);
-  await expect(page.getByLabel('Ваше имя')).toHaveValue('Неотправленное имя');
+  await expect(page.getByLabel('Комментарий к заказу')).toHaveValue('Без лука');
   await mkdir('artifacts/privacy', { recursive: true });
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -29,7 +28,7 @@ test('number-only checkout and separate optional consent', async ({ page }) => {
     );
     await page.screenshot({ path: 'artifacts/privacy/checkout-' + width + '.png', fullPage: true });
   }
-  await page.getByLabel('Ваше имя').fill('');
+  await page.getByLabel('Комментарий к заказу').fill('');
   await page.getByRole('button', { name: /Заказать ·/ }).click();
   await expect(page).toHaveURL(/\/track#/);
   expect(submissions).toBe(1);

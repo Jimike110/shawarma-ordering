@@ -49,7 +49,7 @@ func (a *API) login(w http.ResponseWriter, r *http.Request) {
 	if e == sql.ErrNoRows {
 		hash = "$argon2id$v=19$m=19456,t=2,p=1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 	}
-	if !VerifyPassword(hash, input.Password) || e != nil || !u.Active || (u.PasswordRequired && (u.TemporaryUntil == nil || !time.Now().Before(*u.TemporaryUntil))) {
+	if !VerifyPassword(hash, input.Password) || e != nil || !u.Active || !u.supportedLogin() || (u.PasswordRequired && (u.TemporaryUntil == nil || !time.Now().Before(*u.TemporaryUntil))) {
 		reply(w, 401, map[string]string{"error": "Неверный логин или пароль."})
 		return
 	}

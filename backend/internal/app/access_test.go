@@ -60,6 +60,34 @@ func fixtureAccount(t *testing.T, s *Store, username string, memberships []Membe
 	}
 	return u
 }
+
+// General authorization fixtures use a shared store account and approved device.
+// The full enrollment/rotation lifecycle is exercised in kitchen_devices_test.go.
+func fixtureKitchenSession(t *testing.T, s *Store, sid int64) (Account, *http.Cookie, int64) {
+	t.Helper()
+	u, e := scanAccount(s.DB.QueryRow("SELECT "+accountCols+" FROM staff_accounts WHERE account_type='kitchen' AND kitchen_store_id=$1 AND active", sid))
+	if e != nil {
+		hash, err := PasswordHash(testPassword)
+		if err != nil {
+			t.Fatal(err)
+		}
+		u, e = scanAccount(s.DB.QueryRow("INSERT INTO staff_accounts(username,display_name,account_type,kitchen_store_id,password_hash) VALUES($1,'Test kitchen','kitchen',$2,$3) RETURNING "+accountCols, fmt.Sprint("test-kitchen-", sid), sid, hash))
+	}
+	if e != nil {
+		t.Fatal(e)
+	}
+	var did int64
+	e = s.DB.QueryRow("INSERT INTO kitchen_devices(secret_hash,label,state,pairing_code,user_id,store_id,account_version,login_until) VALUES($1,'Test tablet','approved','test',$2,$3,$4,now()+interval '30 days') RETURNING id", Hash(randomToken()), u.ID, sid, u.Version).Scan(&did)
+	if e != nil {
+		t.Fatal(e)
+	}
+	token := randomToken()
+	_, e = s.DB.Exec("INSERT INTO sessions(token_hash,expires_at,user_id,account_version,staff_name,device_id) VALUES($1,now()+interval '12 hours',$2,$3,$4,$5)", Hash(token), u.ID, u.Version, u.Username, did)
+	if e != nil {
+		t.Fatal(e)
+	}
+	return u, &http.Cookie{Name: "staff_session", Value: token}, did
+}
 func fixtureShop(t *testing.T, a *API, c *http.Cookie) Shop {
 	t.Helper()
 	rr := call(t, a, "POST", "/api/owner/stores", map[string]string{"slug": "lenskaya-18", "name": "Second shop", "address": "Second address"}, c, a.Config.Origin)
@@ -70,14 +98,11 @@ func fixtureShop(t *testing.T, a *API, c *http.Cookie) Shop {
 	}
 	return p
 }
-func TestRolesAndStoreIsolation(t *testing.T) {
+func TestOwnerAndSharedKitchenStoreIsolation(t *testing.T) {
 	s, a, owner := accessFixture(t)
 	second := fixtureShop(t, a, owner)
-	worker := fixtureAccount(t, s, "worker", []Membership{{1, "worker"}}, false)
-	_ = worker
-	fixtureAccount(t, s, "manager", []Membership{{1, "manager"}, {second.ID, "worker"}}, false)
-	w := loginAccount(t, a, "worker", testPassword)
-	m := loginAccount(t, a, "manager", testPassword)
+	_, w, _ := fixtureKitchenSession(t, s, 1)
+	_, m, _ := fixtureKitchenSession(t, s, second.ID)
 	for _, tc := range []struct {
 		method, path string
 		body         any
@@ -86,7 +111,7 @@ func TestRolesAndStoreIsolation(t *testing.T) {
 	}{
 		{"GET", "/api/staff/stores/1/orders", nil, w, 200}, {"GET", "/api/staff/stores/2/orders", nil, w, 403},
 		{"GET", "/api/owner/users", nil, w, 403}, {"GET", "/api/owner/analytics", nil, m, 403},
-		{"GET", "/api/staff/stores/1/analytics", nil, w, 403}, {"GET", "/api/staff/stores/1/analytics", nil, m, 200},
+		{"GET", "/api/staff/stores/1/analytics", nil, w, 403}, {"GET", "/api/staff/stores/1/analytics", nil, m, 403},
 		{"GET", "/api/staff/stores/2/analytics", nil, m, 403}, {"GET", "/api/staff/stores/1/history", nil, w, 403},
 		{"PUT", "/api/kitchen/settings", Settings{}, w, 403}, {"POST", "/api/kitchen/products", Product{}, w, 403},
 		{"PATCH", "/api/staff/stores/1/operations", map[string]any{"paused": true, "reason": "Busy", "shop_name": "tampered"}, w, 400},
@@ -120,7 +145,7 @@ func TestRolesAndStoreIsolation(t *testing.T) {
 	}
 	mustStatus(t, call(t, a, "PATCH", fmt.Sprintf("/api/staff/stores/1/orders/%d", o.ID), OrderUpdate{Status: "cancelled", CancellationReason: "Forged"}, w, a.Config.Origin), 404)
 	mustStatus(t, call(t, a, "PATCH", fmt.Sprintf("/api/staff/stores/2/orders/%d", o.ID), OrderUpdate{Status: "cancelled", CancellationReason: "Unavailable"}, m, a.Config.Origin), 200)
-	// Role is evaluated independently for every assigned store.
+	// Shared credentials cannot escape their single store.
 	rr := call(t, a, "GET", "/api/staff/stores", nil, w, "")
 	mustStatus(t, rr, 200)
 	if strings.Contains(rr.Body.String(), "Second address") {
@@ -129,8 +154,7 @@ func TestRolesAndStoreIsolation(t *testing.T) {
 }
 func TestOwnerStopDoesNotPreventFulfilment(t *testing.T) {
 	s, a, owner := accessFixture(t)
-	fixtureAccount(t, s, "worker", []Membership{{1, "worker"}}, false)
-	w := loginAccount(t, a, "worker", testPassword)
+	_, w, _ := fixtureKitchenSession(t, s, 1)
 	c := checkout()
 	o, e := s.CreateOrder(context.Background(), c, a.orderToken(c.RequestKey))
 	if e != nil {
@@ -152,50 +176,66 @@ func TestOwnerStopDoesNotPreventFulfilment(t *testing.T) {
 		t.Fatal("internal owner stop reason is public")
 	}
 }
-func TestTemporaryPasswordsAndRevocation(t *testing.T) {
+func TestRetiredPersonalLoginsAndSessions(t *testing.T) {
 	s, a, owner := accessFixture(t)
-	u := fixtureAccount(t, s, "worker", []Membership{{1, "worker"}}, true)
-	w := loginAccount(t, a, "worker", testPassword)
-	rr := call(t, a, "GET", "/api/staff/stores/1/orders", nil, w, "")
-	mustStatus(t, rr, 403)
-	if !strings.Contains(rr.Body.String(), "password_change_required") {
-		t.Fatal("temporary account granted business access")
+	for _, role := range []string{"worker", "manager"} {
+		u := fixtureAccount(t, s, "legacy-"+role, []Membership{{1, role}}, false)
+		mustStatus(t, call(t, a, "POST", "/api/auth/login", map[string]string{"username": u.Username, "password": testPassword}, nil, a.Config.Origin), 401)
+		token := randomToken()
+		if _, e := s.DB.Exec("INSERT INTO sessions(token_hash,expires_at,user_id,account_version,staff_name) VALUES($1,now()+interval '12 hours',$2,$3,$4)", Hash(token), u.ID, u.Version, u.Username); e != nil {
+			t.Fatal(e)
+		}
+		cookie := &http.Cookie{Name: "staff_session", Value: token}
+		for _, path := range []string{"/api/auth/me", "/api/staff/stores/1/orders", "/api/kitchen/orders"} {
+			mustStatus(t, call(t, a, "GET", path, nil, cookie, ""), 401)
+		}
+		if _, e := s.DB.Exec("UPDATE staff_accounts SET owner=false,active=true WHERE id=$1", u.ID); e != nil {
+			t.Fatal(e)
+		}
+		mustStatus(t, call(t, a, "POST", "/api/auth/change-password", map[string]string{"current_password": testPassword, "password": "another-test-passphrase"}, cookie, a.Config.Origin), 401)
 	}
-	rr = call(t, a, "POST", "/api/auth/change-password", map[string]string{"current_password": testPassword, "password": "new-test-only-password"}, w, a.Config.Origin)
-	mustStatus(t, rr, 200)
-	fresh := sessionCookie(t, rr)
-	mustStatus(t, call(t, a, "GET", "/api/auth/me", nil, w, ""), 401)
-	mustStatus(t, call(t, New(s, a.Config), "GET", "/api/staff/stores/1/orders", nil, fresh, ""), 200)
-	mustStatus(t, call(t, a, "POST", fmt.Sprintf("/api/owner/users/%d/reset-password", u.ID), map[string]string{}, owner, a.Config.Origin), 200)
-	mustStatus(t, call(t, a, "GET", "/api/auth/me", nil, fresh, ""), 401)
-	s.DB.Exec("UPDATE staff_accounts SET temporary_until=now()-interval '1 minute' WHERE id=$1", u.ID)
-	mustStatus(t, call(t, a, "POST", "/api/auth/login", map[string]string{"username": "worker", "password": "new-test-only-password"}, nil, a.Config.Origin), 401)
+	for _, method := range []string{"POST", "PUT"} {
+		path := "/api/owner/users"
+		if method == "PUT" {
+			path += "/2"
+		}
+		mustStatus(t, call(t, a, method, path, UserInput{Username: "forged", DisplayName: "No", Active: true}, owner, a.Config.Origin), 410)
+	}
 	listed := call(t, a, "GET", "/api/owner/users", nil, owner, "")
-	if strings.Contains(listed.Body.String(), "password_hash") || strings.Contains(listed.Body.String(), "argon2") {
-		t.Fatal("password hashes leaked")
+	if strings.Contains(listed.Body.String(), "legacy-") || strings.Contains(listed.Body.String(), "password_hash") {
+		t.Fatal("retired staff or credentials leaked")
 	}
-	// Reassigning a permanent account immediately revokes all its sessions.
-	v := fixtureAccount(t, s, "other", []Membership{{1, "worker"}}, false)
-	vCookie := loginAccount(t, a, "other", testPassword)
-	_, e := s.SaveAccount(context.Background(), v.ID, UserInput{Username: v.Username, DisplayName: v.DisplayName, Active: true}, "", false)
+	_, kitchen, _ := fixtureKitchenSession(t, s, 1)
+	body, e := fs.ReadFile(database.Sources(), "migrations/014_shared_kitchen_only.sql")
 	if e != nil {
 		t.Fatal(e)
 	}
-	mustStatus(t, call(t, a, "GET", "/api/auth/me", nil, vCookie, ""), 401)
+	if _, e = s.DB.Exec(string(body)); e != nil {
+		t.Fatal(e)
+	}
+	var active, sessions, retained int
+	s.DB.QueryRow("SELECT count(*) FROM staff_accounts WHERE account_type='person' AND NOT owner AND active").Scan(&active)
+	s.DB.QueryRow("SELECT count(*) FROM sessions WHERE user_id IN(SELECT id FROM staff_accounts WHERE account_type='person' AND NOT owner)").Scan(&sessions)
+	s.DB.QueryRow("SELECT count(*) FROM staff_accounts WHERE username LIKE 'legacy-%'").Scan(&retained)
+	if active != 0 || sessions != 0 || retained != 2 {
+		t.Fatal("cutover failed to revoke access while retaining historical actors")
+	}
+	mustStatus(t, call(t, a, "GET", "/api/auth/me", nil, owner, ""), 200)
+	mustStatus(t, call(t, a, "GET", "/api/auth/me", nil, kitchen, ""), 200)
 }
 func TestOwnerConfirmationAndLastOwner(t *testing.T) {
 	s, a, owner := accessFixture(t)
 	users, _ := s.Accounts(context.Background())
 	u := users[0]
-	mustStatus(t, call(t, a, "PUT", fmt.Sprintf("/api/owner/users/%d", u.ID), UserInput{Username: u.Username, DisplayName: u.DisplayName, Active: false, Owner: true}, owner, a.Config.Origin), 409)
-	s.DB.Exec("UPDATE sessions SET confirmed_at=now()-interval '6 minutes'")
-	rr := call(t, a, "POST", "/api/owner/users", UserInput{Username: "worker", DisplayName: "Worker", Active: true}, owner, a.Config.Origin)
-	mustStatus(t, rr, 403)
-	if !strings.Contains(rr.Body.String(), "reauthentication_required") {
-		t.Fatal("confirmation not required")
+	if _, e := s.SaveAccount(context.Background(), u.ID, UserInput{Username: u.Username, DisplayName: u.DisplayName, Owner: true, Active: false}, "", false); e == nil {
+		t.Fatal("last owner disabled")
 	}
+	s.DB.Exec("UPDATE sessions SET confirmed_at=now()-interval '6 minutes'")
+	path := "/api/owner/stores/1/kitchen-access"
+	input := map[string]any{"username": "shared-kitchen", "active": true}
+	mustStatus(t, call(t, a, "PUT", path, input, owner, a.Config.Origin), 403)
 	mustStatus(t, call(t, a, "POST", "/api/auth/reauthenticate", map[string]string{"password": testPassword}, owner, a.Config.Origin), 200)
-	mustStatus(t, call(t, a, "POST", "/api/owner/users", UserInput{Username: "worker", DisplayName: "Worker", Active: true, Memberships: []Membership{{1, "worker"}}}, owner, a.Config.Origin), 200)
+	mustStatus(t, call(t, a, "PUT", path, input, owner, a.Config.Origin), 200)
 	mustStatus(t, call(t, a, "POST", "/api/auth/login", map[string]string{"password": "ignored-legacy-password"}, nil, a.Config.Origin), 401)
 }
 func TestOwnerCannotIssueTemporaryPasswordToSelf(t *testing.T) {
@@ -205,7 +245,7 @@ func TestOwnerCannotIssueTemporaryPasswordToSelf(t *testing.T) {
 		t.Fatal(e)
 	}
 	u := users[0]
-	mustStatus(t, call(t, a, "POST", fmt.Sprintf("/api/owner/users/%d/reset-password", u.ID), map[string]string{}, owner, a.Config.Origin), 409)
+	mustStatus(t, call(t, a, "POST", fmt.Sprintf("/api/owner/users/%d/reset-password", u.ID), map[string]string{}, owner, a.Config.Origin), 410)
 	after, e := s.account(context.Background(), u.ID)
 	if e != nil || after.Version != u.Version || after.PasswordRequired || !VerifyPassword(after.PasswordHash, testPassword) {
 		t.Fatal("self-reset altered owner credentials")
@@ -401,12 +441,11 @@ func TestUpgradeExistingSingleStoreData(t *testing.T) {
 	}
 }
 
-func TestArchivedAssignmentsCanStillBeRevoked(t *testing.T) {
+func TestArchivedKitchenDeviceCanStillBeRevoked(t *testing.T) {
 	s, a, owner := accessFixture(t)
-	u := fixtureAccount(t, s, "worker", []Membership{{1, "worker"}}, false)
-	cookie := loginAccount(t, a, "worker", testPassword)
+	_, cookie, did := fixtureKitchenSession(t, s, 1)
 	mustStatus(t, call(t, a, "PATCH", "/api/owner/stores/1", map[string]bool{"archived": true}, owner, a.Config.Origin), 200)
 	mustStatus(t, call(t, a, "PATCH", "/api/staff/stores/1/products/1/availability", map[string]bool{"available": false}, cookie, a.Config.Origin), 403)
-	mustStatus(t, call(t, a, "PUT", fmt.Sprintf("/api/owner/users/%d", u.ID), UserInput{Username: u.Username, DisplayName: u.DisplayName, Active: false, Memberships: u.Memberships}, owner, a.Config.Origin), 200)
+	mustStatus(t, call(t, a, "POST", fmt.Sprintf("/api/owner/kitchen-devices/%d", did), map[string]string{"action": "revoke"}, owner, a.Config.Origin), 200)
 	mustStatus(t, call(t, a, "GET", "/api/auth/me", nil, cookie, ""), 401)
 }

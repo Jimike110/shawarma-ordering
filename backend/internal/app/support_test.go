@@ -60,11 +60,9 @@ func TestSupportConsentPrivateAccessAndReplies(t *testing.T) {
 	mustStatus(t, supportCall(t, a, "GET", "/api/support/thread", randomToken(), nil), 404)
 	mustStatus(t, supportCall(t, a, "GET", "/api/owner/support", token, nil), 401)
 	mustStatus(t, call(t, a, "GET", "/api/owner/support", nil, nil, ""), 401)
-	fixtureAccount(t, s, "supportworker", []Membership{{1, "worker"}}, false)
-	worker := loginAccount(t, a, "supportworker", testPassword)
+	_, worker, _ := fixtureKitchenSession(t, s, 1)
 	mustStatus(t, call(t, a, "GET", "/api/owner/support", nil, worker, ""), 403)
-	fixtureAccount(t, s, "supportmanager", []Membership{{1, "manager"}}, false)
-	manager := loginAccount(t, a, "supportmanager", testPassword)
+	_, manager, _ := fixtureKitchenSession(t, s, 1)
 	mustStatus(t, call(t, a, "POST", fmt.Sprintf("/api/owner/support/%d", thread.ID), map[string]string{"action": "reply", "body": "no", "request_key": randomToken()}, manager, a.Config.Origin), 403)
 	reply := map[string]string{"action": "reply", "body": "Synthetic owner reply", "request_key": randomToken()}
 	path := fmt.Sprintf("/api/owner/support/%d", thread.ID)

@@ -1,39 +1,26 @@
-import { useOwnerDraft, useOwnerWorkspace } from '@/features/owner/ownerContext';
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useOwnerWorkspace } from '@/features/owner/ownerContext';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Plus } from 'lucide-react';
 import { api, ApiError, errorMessage, json } from '@/shared/api/client';
-import { usePolling } from '@/shared/hooks/usePolling';
-import { useAuth } from '@/features/auth/authContext';
 import { Notice } from '@/shared/ui/Feedback';
-import { ActionMenu, OwnerLoading, RefreshStatus } from '@/features/owner/OwnerUi';
-import { type StaffAccount, type Store } from '@/shared/api/types';
+import { ActionMenu } from '@/features/owner/OwnerUi';
+import { type Store } from '@/shared/api/types';
 import { AnalyticsPanel } from '@/features/analytics/AnalyticsPanel';
 import { ActivityPanel } from '@/features/analytics/ActivityPanel';
 import { HistoryPanel } from '@/features/analytics/HistoryPanel';
 import { TodaySummary } from '@/features/analytics/TodaySummary';
-import { NewStore, StoreLifecycle, UserForm, type Action } from '@/features/owner/OwnerForms';
+import { NewStore, StoreLifecycle, type Action } from '@/features/owner/OwnerForms';
 import { Modal } from '@/features/owner/Modal';
 import { KitchenAccessPanel } from '@/features/devices/KitchenAccess';
 import { TelegramHealthPanel } from '@/features/owner/TelegramHealthPanel';
 import { StoreRow, Attention, SearchField, Empty, Subnav } from '@/features/owner/OwnerViews';
-
-const userInput = (u: StaffAccount) => ({
-  username: u.username,
-  display_name: u.display_name,
-  phone: u.phone,
-  email: u.email,
-  owner: u.owner,
-  active: u.active,
-  memberships: u.memberships,
-});
 
 export function Owner({
   section = 'overview',
 }: {
   section?: 'overview' | 'stores' | 'staff' | 'analytics';
 }) {
-  const { user } = useAuth();
   const { stores, visible, selected, href, refresh, selectStore } = useOwnerWorkspace();
   const [params, setParams] = useSearchParams();
   const [error, setError] = useState(''),
@@ -43,21 +30,12 @@ export function Owner({
   type Pending = { path: string; options: RequestInit; done?: (r: any) => void };
   const [pending, setPending] = useState<Pending | null>(null),
     [confirm, setConfirm] = useState('');
-  const [secret, setSecret] = useState(''),
-    [secretError, setSecretError] = useState('');
-  const [creating, setCreating] = useState(false),
-    [editing, setEditing] = useState<StaffAccount | 'new' | null>(null);
+  const [creating, setCreating] = useState(false);
   const [lifecycle, setLifecycle] = useState<{ store: Store; kind: 'stop' | 'archive' } | null>(
     null,
   );
-  const [accountAction, setAccountAction] = useState<{
-    user: StaffAccount;
-    kind: 'disable' | 'reset';
-  } | null>(null);
   const search = params.get('q') ?? '',
-    filter = params.get('filter') ?? (selected && visible[0]?.archived ? 'archive' : 'active'),
-    status = params.get('access') ?? 'all',
-    role = params.get('role') ?? 'all';
+    filter = params.get('filter') ?? (selected && visible[0]?.archived ? 'archive' : 'active');
   function query(key: string, value: string, replace = false) {
     const p = new URLSearchParams(params);
     if (value) p.set(key, value);
@@ -66,15 +44,7 @@ export function Owner({
     setParams(p, { replace });
   }
   const setSearch = (v: string) => query('q', v, true),
-    setFilter = (v: string) => query('filter', v),
-    setStatus = (v: string) => query('access', v),
-    setRole = (v: string) => query('role', v);
-  useOwnerDraft(!!secret);
-  const loadUsers = useCallback(
-    (signal: AbortSignal) => api<StaffAccount[]>('/owner/users', { signal }),
-    [],
-  );
-  const users = usePolling(loadUsers, 30000, section === 'staff');
+    setFilter = (v: string) => query('filter', v);
   useEffect(() => {
     setError('');
     setMessage('');
@@ -82,7 +52,6 @@ export function Owner({
   function completed(result: any, done?: Pending['done']) {
     done?.(result);
     refresh();
-    users.refresh();
     setMessage('Изменения сохранены.');
   }
   const run: Action = async (path, options, done) => {
@@ -132,23 +101,6 @@ export function Owner({
       (filter !== 'draft' || !s.published) &&
       (!term ||
         (s.settings.shop_name + ' ' + s.settings.address).toLocaleLowerCase('ru').includes(term)),
-  );
-  const staffRows = (users.data ?? []).filter(
-    (u) =>
-      (!selected || u.owner || u.memberships.some((m) => String(m.store_id) === selected)) &&
-      (status === 'all' || (status === 'active' ? u.active : !u.active)) &&
-      (role === 'all' ||
-        (role === 'owner'
-          ? u.owner
-          : !u.owner &&
-            u.memberships.some(
-              (m) => m.role === role && (!selected || String(m.store_id) === selected),
-            ))) &&
-      (!term ||
-        [u.display_name, u.username, u.phone, u.email]
-          .join(' ')
-          .toLocaleLowerCase('ru')
-          .includes(term)),
   );
   const storeActions = (s: Store) => (
     <ActionMenu label="Действия">
@@ -223,7 +175,7 @@ export function Owner({
               : section === 'stores'
                 ? 'Точки'
                 : section === 'staff'
-                  ? 'Сотрудники'
+                  ? 'Доступ'
                   : 'Аналитика'}
           </h1>
           <p>
@@ -232,8 +184,8 @@ export function Owner({
               : section === 'stores'
                 ? 'Приём заказов, меню и доступность точек'
                 : section === 'staff'
-                  ? 'Учётные записи и доступ к работе'
-                  : 'Результаты, история заказов и действия сотрудников'}
+                  ? 'Общие логины точек и подтверждённые устройства'
+                  : 'Результаты, история заказов и действия кухни'}
           </p>
         </div>
         {section === 'stores' && (
@@ -242,47 +194,12 @@ export function Owner({
             Добавить точку
           </button>
         )}
-        {section === 'staff' && (
-          <button className="button small" onClick={() => setEditing('new')}>
-            <Plus size={17} />
-            Добавить сотрудника
-          </button>
-        )}
       </div>
       {error && !pending && <Notice>{error}</Notice>}
       {message && (
         <p className="owner-success" role="status">
           {message}
         </p>
-      )}
-      {secret && (
-        <section className="panel temporary-password" role="status">
-          <h2>Временный пароль</h2>
-          <p>Передайте сотруднику. Действует 24 часа, при входе потребуется сменить пароль.</p>
-          <code>{secret}</code>
-          <div className="form-actions">
-            <button
-              className="button secondary"
-              onClick={() =>
-                void navigator.clipboard
-                  .writeText(secret)
-                  .catch(() => setSecretError('Не удалось скопировать. Выделите пароль вручную.'))
-              }
-            >
-              Скопировать
-            </button>
-            <button
-              className="button"
-              onClick={() => {
-                setSecret('');
-                setSecretError('');
-              }}
-            >
-              Я сохранил пароль
-            </button>
-          </div>
-          {secretError && <Notice>{secretError}</Notice>}
-        </section>
       )}
       {section === 'overview' && (
         <>
@@ -379,136 +296,7 @@ export function Owner({
           )}
         </>
       )}
-      {section === 'staff' && (
-        <>
-          <KitchenAccessPanel action={run} busy={busy} />
-          <div className="owner-filters">
-            <SearchField
-              value={search}
-              change={setSearch}
-              label="Найти сотрудника"
-              placeholder="Имя, логин или контакт"
-            />
-            <label>
-              Доступ
-              <select value={status} onChange={(e) => setStatus(e.target.value)}>
-                <option value="all">Любой</option>
-                <option value="active">Включён</option>
-                <option value="disabled">Отключён</option>
-              </select>
-            </label>
-            <label>
-              Роль
-              <select value={role} onChange={(e) => setRole(e.target.value)}>
-                <option value="all">Все роли</option>
-                <option value="owner">Владелец</option>
-                <option value="manager">Управляющий</option>
-                <option value="worker">Сотрудник</option>
-              </select>
-            </label>
-          </div>
-          <RefreshStatus
-            error={users.error}
-            lastUpdated={users.lastUpdated}
-            refresh={users.refresh}
-          />
-          {!users.data && !users.error && <OwnerLoading />}
-          {users.data && (
-            <>
-              <p className="owner-list-count">Учётных записей: {staffRows.length}</p>
-              <div className="owner-staff-list">
-                {staffRows.map((u) => (
-                  <article className="staff-user owner-staff-row" key={u.id}>
-                    <div className="owner-person">
-                      <span className="owner-avatar" aria-hidden="true">
-                        {u.display_name.slice(0, 1)}
-                      </span>
-                      <div>
-                        <h3>
-                          {u.display_name}
-                          {u.id === user?.id && <small> · Вы</small>}
-                        </h3>
-                        <p>{u.username}</p>
-                        {(u.phone || u.email) && (
-                          <small>{[u.phone, u.email].filter(Boolean).join(' · ')}</small>
-                        )}
-                      </div>
-                    </div>
-                    <div className="owner-assignments">
-                      {u.owner ? (
-                        <span>Владелец · Все точки</span>
-                      ) : u.memberships.length ? (
-                        u.memberships
-                          .filter((m) => !selected || String(m.store_id) === selected)
-                          .map((m) => (
-                            <span key={m.store_id}>
-                              {stores?.find((s) => s.id === m.store_id)?.settings.address ??
-                                'Точка ' + m.store_id}
-                              <small>{m.role === 'manager' ? 'Управляющий' : 'Сотрудник'}</small>
-                            </span>
-                          ))
-                      ) : (
-                        <span className="fine-print">Нет назначенных точек</span>
-                      )}
-                    </div>
-                    <div className="owner-account-state">
-                      <span className={'owner-state ' + (u.active ? 'is-open' : 'is-closed')}>
-                        {u.active ? 'Доступ включён' : 'Доступ отключён'}
-                      </span>
-                      {u.password_required && <small>Требуется смена пароля</small>}
-                      <small>
-                        {u.last_login_at
-                          ? 'Вход: ' +
-                            new Date(u.last_login_at).toLocaleString('ru-RU', {
-                              timeZone: 'Europe/Moscow',
-                              dateStyle: 'short',
-                              timeStyle: 'short',
-                            })
-                          : 'Ещё не входил'}
-                      </small>
-                    </div>
-                    <ActionMenu label="Действия">
-                      <button disabled={busy} onClick={() => setEditing(u)}>
-                        Изменить доступ
-                      </button>
-                      {u.id === user?.id ? (
-                        <Link to="/staff/account">Сменить мой пароль</Link>
-                      ) : (
-                        <button
-                          disabled={busy}
-                          onClick={() => setAccountAction({ user: u, kind: 'reset' })}
-                        >
-                          Выдать новый пароль
-                        </button>
-                      )}
-                      <button
-                        disabled={busy}
-                        className="owner-danger"
-                        onClick={() =>
-                          u.active
-                            ? setAccountAction({ user: u, kind: 'disable' })
-                            : void run('/owner/users/' + u.id, {
-                                method: 'PUT',
-                                body: json({ ...userInput(u), active: true }),
-                              })
-                        }
-                      >
-                        {u.active ? 'Отключить' : 'Включить'}
-                      </button>
-                    </ActionMenu>
-                  </article>
-                ))}
-              </div>
-              {!staffRows.length && (
-                <Empty
-                  staff
-                  text="Сотрудников с такими условиями нет. Проверьте выбранную точку и фильтры."
-                />
-              )}
-            </>
-          )}
-        </>
-      )}
+      {section === 'staff' && <KitchenAccessPanel action={run} busy={busy} />}
       {section === 'analytics' && (
         <>
           <Subnav
@@ -590,27 +378,6 @@ export function Owner({
           />
         </Modal>
       )}
-      {editing && (
-        <Modal
-          title={editing === 'new' ? 'Новый сотрудник' : 'Доступ сотрудника'}
-          guard
-          busy={busy}
-          close={() => setEditing(null)}
-        >
-          {error && <Notice>{error}</Notice>}
-          <UserForm
-            user={editing === 'new' ? undefined : editing}
-            stores={stores ?? []}
-            initialStore={selected}
-            busy={busy}
-            run={run}
-            done={(r) => {
-              setEditing(null);
-              if (r.temporary_password) setSecret(r.temporary_password);
-            }}
-          />
-        </Modal>
-      )}
       {lifecycle && (
         <Modal
           title={lifecycle.kind === 'stop' ? 'Остановить приём заказов' : 'Архивировать точку'}
@@ -626,47 +393,6 @@ export function Owner({
             run={run}
             done={() => setLifecycle(null)}
           />
-        </Modal>
-      )}
-      {accountAction && (
-        <Modal
-          title={accountAction.kind === 'reset' ? 'Выдать новый пароль' : 'Отключить доступ'}
-          busy={busy}
-          close={() => setAccountAction(null)}
-        >
-          <p>
-            <strong>{accountAction.user.display_name}</strong> · {accountAction.user.username}
-          </p>
-          <p>
-            Для всего бизнеса. Все текущие сеансы сотрудника будут завершены.
-            {accountAction.kind === 'reset' && ' Временный пароль действует 24 часа.'}
-          </p>
-          {error && <Notice>{error}</Notice>}
-          <button
-            className="button"
-            disabled={busy}
-            onClick={() =>
-              void run(
-                '/owner/users/' +
-                  accountAction.user.id +
-                  (accountAction.kind === 'reset' ? '/reset-password' : ''),
-                {
-                  method: accountAction.kind === 'reset' ? 'POST' : 'PUT',
-                  body: json(
-                    accountAction.kind === 'reset'
-                      ? {}
-                      : { ...userInput(accountAction.user), active: false },
-                  ),
-                },
-                (r) => {
-                  setAccountAction(null);
-                  if (r.temporary_password) setSecret(r.temporary_password);
-                },
-              )
-            }
-          >
-            Подтвердить
-          </button>
         </Modal>
       )}
     </div>

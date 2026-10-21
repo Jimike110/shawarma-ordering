@@ -8,7 +8,7 @@ The product is pickup ordering for stores within one business. Design must not i
 
 Provider billing has a separate workspace and account identity, never an owner impersonation mode. Distinguish expected remuneration, accrued earnings, reported transfers and confirmed receipt. Rates are internal; customer prices stay unchanged on rate edits. Financial statement/transfer balances are business-wide even when order rows are filtered by store. Keep these scope labels visible and retain the four main owner destinations.
 
-Menu editing belongs to the business-wide owner **Общее меню** screen, visibly labelled **Для всего бизнеса**. Store selection must not narrow a global edit. Kitchen **Стоп-лист** exposes availability switches and search without content/price/deletion controls, including for managers. Explain that new offers start unavailable and flag conflicting legacy versions for review. Keep the four main owner destinations; expose the shared menu in the header and secondary navigation.
+Menu editing belongs to the business-wide owner **Общее меню** screen, visibly labelled **Для всего бизнеса**. Store selection must not narrow a global edit. Kitchen **Стоп-лист** exposes availability switches and search without content/price/deletion controls. Explain that new offers start unavailable and flag conflicting legacy versions for review. Keep the four main owner destinations; expose the shared menu in the header and secondary navigation.
 
 - Load the bundled **Inter Variable** font from `/fonts/InterVariable.woff2`, including Cyrillic. A CSS family name without the font asset is insufficient. Provenance/license: [font credits](../public/fonts/CREDITS.md).
 - Use regular/medium body text and restrained semibold headings. Use tabular numbers for times, quantities and money.
@@ -100,11 +100,11 @@ Browser kitchen sound defaults on per visit and uses the login gesture to unlock
 
 ## Owner workspace
 
-Main destinations remain **Обзор, Точки, Сотрудники, Аналитика**. Privacy is secondary, business-wide administration.
+Main destinations remain **Обзор, Точки, Доступ, Аналитика**. Privacy is secondary, business-wide administration.
 
 Use the shared layout: 232px sidebar at 1024px and above; four fixed bottom destinations below. The mobile labelled account menu contains privacy, password change and logout.
 
-Routes and `store_id` selection must survive direct links, refresh and Back/Forward. Invalid selections return to all stores with an explanation. Store filtering never silently limits a business-wide account edit.
+Routes and `store_id` selection must survive direct links, refresh and Back/Forward. Invalid selections return to all stores with an explanation. Store filtering scopes kitchen access controls to the selected point. Device approval applies across the business.
 
 Overview order:
 
@@ -115,7 +115,7 @@ Overview order:
 
 Show all relevant blockers; an ordinary scheduled closure is informational. Lifting an owner stop must not imply that a pause or missing privacy publication disappeared.
 
-Store/staff screens use compact desktop rows and readable phone cards. Keep search/filter controls, explicit saves, confirmations and full assignments. New stores start unpublished with the shared catalogue unavailable locally; do not offer menu copying.
+Store/access screens use compact desktop rows and readable phone cards. Access contains shared kitchen logins and device controls only: no employee names, phone/email forms, role selectors or membership editor. Keep explicit saves, password confirmation, one-time password acknowledgement and device pairing-code checks. New stores start unpublished with the shared catalogue unavailable locally; do not offer menu copying.
 
 Analytics separates metrics, order history and activity through URL-backed views. Label dates, units, axes, sample counts and missing timing data. Include zero-order days and an accessible table. Never label completed-order value as verified revenue.
 
@@ -140,6 +140,6 @@ Inspect at 320, 390, 768 and 1440px, including real screenshots:
 - Keyboard access, dialog focus restoration and labelled errors.
 - Checkout submission/retry state and independent store baskets.
 - Immediate order controls versus unsaved settings drafts.
-- Owner filters, account memberships, report labels and privacy safeguards.
+- Owner filters, shared account/device access, report labels and privacy safeguards.
 
 Chromium screenshots do not establish physical-phone Safari behaviour or a complete accessibility audit. See the [testing guide](TEST_RESULTS.md).

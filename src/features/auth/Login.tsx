@@ -85,7 +85,7 @@ export function Login() {
         {pending ? (
           <section className="device-pairing" aria-live="polite">
             <p>
-              Владелец должен подтвердить это устройство в разделе «Сотрудники → Кухни и
+              Владелец должен подтвердить это устройство в разделе «Доступ → Кухни и
               устройства».
             </p>
             <strong className="pairing-code">{pending.pairing_code}</strong>
@@ -105,7 +105,7 @@ export function Login() {
           </section>
         ) : (
           <>
-            <p>Введите общий логин точки или личный логин владельца / управляющего.</p>
+            <p>Введите общий логин кухни или отдельный логин владельца.</p>
             <label>
               Логин
               <input

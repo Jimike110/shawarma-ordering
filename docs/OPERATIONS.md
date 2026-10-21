@@ -6,17 +6,16 @@ The business's saved database settings are authoritative. Bundled JSON files and
 
 ## Who can do what?
 
-| Action | Owner | Manager | Worker |
-| --- | --- | --- | --- |
-| Fulfil/cancel orders and change an order's ETA | Every store | Assigned stores | Assigned stores |
-| Change availability, base preparation time and operational pause | Every store | Assigned stores | Assigned stores |
-| Edit/delete products, prices, shop details and opening hours | Every store | Assigned stores | No |
-| View full order history, activity and analytics | Every store | Assigned stores | No |
-| Manage accounts, passwords and store assignments | Yes | No | No |
-| Create/publish/archive stores and impose owner stops | Yes | No | No |
-| Privacy documents, rights requests and retention administration | Yes | No | No |
+| Action | Owner | Shared kitchen account |
+| --- | --- | --- |
+| Fulfil/cancel orders and change an order's ETA | Every store | Its one store |
+| Change availability, preparation time and operational pause | Every store | Its one store |
+| Edit the central menu, store details and opening hours | Yes | No |
+| View full history, activity and analytics | Yes | No |
+| Manage kitchen credentials and approve/revoke devices | Yes | No |
+| Publish/archive stores, impose owner stops and manage privacy | Yes | No |
 
-An account may be a manager at one store and a worker at another. Owners do not need individual store assignments.
+There are no personal worker/manager accounts or employee role assignments. Each kitchen uses one store-bound login concurrently on owner-approved devices. The owner has a separate administrative login across all stores; the optional provider account is restricted to its financial workspace. Audit records identify the shared account and device, not which employee acted.
 
 ## Provider billing
 
@@ -56,8 +55,8 @@ Receipt expiry deletes detailed billing order records and lookup links. Non-pers
 
 ## Begin a shift
 
-1. Open `/kitchen` or the private Android app and sign in with the shared login for this store. Owners/managers retain personal accounts.
-2. On a new installation, ask the owner to approve the displayed device code. Approval is business-wide; the store's credentials determine its permitted queue. Personal accounts still replace temporary passwords when required.
+1. Open `/kitchen` or the private Android app and sign in with the shared login for this store. The owner has a separate administrative login.
+2. On a new installation, ask the owner to approve the displayed device code. Approval is business-wide; the store's credentials determine its permitted queue. Shared kitchen passwords are controlled by the owner.
 3. Check the pickup address, intake state, preparation estimate and active queue.
 4. Keep the kitchen page open on a powered, connected device.
 5. Kitchen sound starts enabled. If the browser displays an activation control, tap it or interact with the page. Verify device volume and use visual queue notices too.
@@ -68,11 +67,11 @@ For locked-screen operation use the [private Android app](../android-kitchen/REA
 
 ### Shared kitchens and devices
 
-Owners manage **Сотрудники → Кухни и устройства**: create one shared login per store, approve pairing codes, rotate its password, end all store sessions or revoke one device. Passwords appear once. Shared kitchens can fulfil orders, set ETA/availability and operational pauses, but cannot manage content/prices, hours, people, reports, owner stops or their own credentials. Owners retain business administration; managers retain assigned-store settings and reports, but shared menu content is now owner-only.
+Owners manage **Доступ → Кухни и устройства**: create one shared login per store, approve pairing codes, rotate its password, end all store sessions or revoke one device. Passwords appear once. Shared kitchens can fulfil orders, set ETA/availability and operational pauses, but cannot manage content/prices, hours, people, reports, owner stops or their own credentials. Only owners administer store settings, menu content and reports.
 
 Remembered kitchen login has a **30-day absolute deadline**; renewable short sessions do not extend it. Rotation/disabling ends that store account's browser and native access. Revoking a lost device affects that device across this business. To move a tablet, log out/switch point and enter the destination credentials; other devices remain signed in. Audit entries identify the shared account and device, never an individual employee.
 
-Review and disable obsolete individual worker accounts before cutover; preserve their audit history. Rotate shared credentials when staff leave or a password may have escaped, and revoke missing devices. Re-enter the new password on retained approved tablets. Keep owner/manager credentials private.
+Migration `014_shared_kitchen_only.sql` disables old personal worker/manager accounts and revokes their sessions, preserving historical audit references. Runtime checks also reject these logins, including manually reactivated rows. The old personal-account creation/edit/reset endpoints return 410; `staff-admin -mode import` is retired. Rotate shared credentials when staff leave or a password may have escaped, and revoke missing devices. Re-enter the new password on retained approved tablets. Keep owner credentials private.
 
 The owner overview shows coverage, including no connected devices. Heartbeats are every 15 seconds; devices become offline after 60 seconds. These are software checks, not proof of audible delivery. **Intake continues while kitchens are offline.** Check overdue queues and resolve warnings promptly.
 
@@ -82,7 +81,7 @@ At 1100+ CSS pixels the board has independently scrolling **Новые / Гот�
 
 ### Toppings
 
-Owners use **Общее меню → Добавки и соусы** for business-wide composition, photos, prices, portions and dish assignments. Store kitchens and managers use **Стоп-лист** for local product/topping availability, with separate switches for legacy per-dish extras. One local canonical topping switch controls both extra and standalone sale. Each selected topping is one portion per dish, multiplied by dish quantity. New products and toppings start unavailable in all locations. Deletion in the owner menu affects every location; historical receipts retain snapshots. Menu copying is retired. See the [current importer and migration instructions](MENU_SOURCE.md#current-business-wide-catalogue).
+Owners use **Общее меню → Добавки и соусы** for business-wide composition, photos, prices, portions and dish assignments. Store kitchens use **Стоп-лист** for local product/topping availability, with separate switches for legacy per-dish extras. One local canonical topping switch controls both extra and standalone sale. Each selected topping is one portion per dish, multiplied by dish quantity. New products and toppings start unavailable in all locations. Deletion in the owner menu affects every location; historical receipts retain snapshots. Menu copying is retired. See the [current importer and migration instructions](MENU_SOURCE.md#current-business-wide-catalogue).
 
 ## Handle orders
 
@@ -112,13 +111,13 @@ There are several independent reasons a store may reject new orders:
 | Privacy unpublished | Business documents are not published | Owner |
 | Owner stop | Business-level stop on that store | Owner |
 | Operational pause | Shift temporarily stopped intake | Assigned staff or owner |
-| Outside hours | Current Moscow time is outside its schedule | Wait for opening or have a manager/owner correct the schedule |
+| Outside hours | Current Moscow time is outside its schedule | Wait for opening or have the owner correct the schedule |
 
-Removing one blocker does not remove the others. Workers can lift an operational pause but cannot override an owner stop. Accepted orders remain available for fulfilment while intake is stopped.
+Removing one blocker does not remove the others. Kitchen accounts can lift an operational pause but cannot override an owner stop. Accepted orders remain available for fulfilment while intake is stopped.
 
 ## Products and store settings
 
-Only owners edit the business-wide menu at /owner/menu. Managers/owners edit store settings. All assigned kitchen staff use local stock and operations controls.
+Only owners edit the business-wide menu at /owner/menu. Only owners edit store settings. Shared kitchen accounts use their store’s stock and operations controls.
 
 - Availability switches change whether a product can be ordered. Wait for success before assuming stock changed.
 - Product options have stable IDs, labels and integer-ruble prices; zero can represent a free change.
@@ -135,16 +134,16 @@ Owners have four main destinations:
 
 - **Обзор** (Overview): problems needing attention, current store queues, today's figures and recent activity.
 - **Точки** (Stores): search/filter stores, open their kitchens and manage lifecycle actions.
-- **Сотрудники** (Staff): accounts and complete store assignments.
+- **Доступ** (Access, `/owner/staff`): shared store credentials, device pairing, password rotation and revocation.
 - **Аналитика** (Analytics): metrics, order history and activity.
 
-The shared **Точка** (Store) selector defaults to all stores and is preserved in navigation URLs. An account edit remains business-wide even when the list is filtered to one store.
+The shared **Точка** (Store) selector defaults to all stores and is preserved in navigation URLs. The Access screen filters kitchens/devices by the selected store; device approval remains valid across this business.
 
 **Персональные данные** is a secondary destination in the sidebar or mobile account menu. It applies to the entire business.
 
 ### New stores
 
-Create a store as an unpublished draft. Configure its address, settings, products and staff before publication.
+Create a store as an unpublished draft. Configure its address, settings, local availability and shared kitchen access before publication.
 
 The menu is shared across the business. Owners edit it through **Общее меню**; each kitchen sets local availability in **Стоп-лист**. Existing conflicting versions need explicit owner review before unifying them.
 
@@ -158,9 +157,9 @@ Completed-order value is the sum of completed order totals; it is **not verified
 
 ## Accounts and password recovery
 
-Owners create staff accounts and issue random temporary passwords shown once. They expire after 24 hours; the recipient must choose a personal password before accessing business data.
+Kitchen passwords are randomly generated and shown once. They are shared by approved devices for one store and may only be changed by the owner. Rotate them when staff leave, then sign in again on retained devices; revoke lost or untrusted devices separately.
 
-Account disabling, password resets and role/assignment changes revoke existing sessions. Personal passwords cannot be viewed. Normal sessions last up to 12 hours; temporary-password sessions are shorter and restricted. A personal password change replaces the current session and revokes the others.
+The owner changes their own password from the labelled account menu. Provider credentials remain CLI-managed. Personal passwords cannot be viewed; password changes replace the current session and revoke the others. Owner/provider sessions last up to 12 hours. Remembered kitchen access has a fixed 30-day deadline.
 
 For a locked-out owner on the local Compose installation:
 
@@ -236,7 +235,7 @@ Guests open **Помощь** in the customer interface or `/help`. FAQs work wit
 
 To enable requests after migration `009_support.sql`, review the support-processing option and draft texts in **Персональные данные → Документы**, approve the actual processing arrangements (including minors), and publish a new version. Previous publications stay immutable. The independent deletion journal must be configured. This is an explicit operator action; installing code does not publish documents or activate cleanup.
 
-The owner opens **Сообщения гостей** from the desktop secondary navigation or mobile account menu. `/owner/support` supports store/status filtering, older pages, replies and closing a conversation. Managers and kitchen workers have no access. A new customer message reopens a closed conversation. Closing it does not delete it or change an order.
+The owner opens **Сообщения гостей** from the desktop secondary navigation or mobile account menu. `/owner/support` supports store/status filtering, older pages, replies and closing a conversation. Shared kitchen accounts have no access. A new customer message reopens a closed conversation. Closing it does not delete it or change an order.
 
 Guests check replies through a private link saved in their browser, or the same link in the Mini App. No email, telephone number, Telegram profile or automatic support notification is collected/sent. The guest should copy their link before clearing browser storage. A link grants access to its conversation, so it must not be shared. Support is asynchronous and is not an urgent cancellation channel.
 

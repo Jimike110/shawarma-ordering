@@ -75,7 +75,7 @@ Sign in at `/kitchen`; an owner is directed to the owner workspace. Passwords ar
 
 1. Open **Точки** (Stores), choose the original store and review its name, address and opening hours. Use **Общее меню** for shared products and prices, then enable local availability in the kitchen **Стоп-лист**.
 2. Open **Персональные данные** (Personal data) from the account menu or sidebar. Follow [privacy setup](docs/PRIVACY_OPERATIONS.md#configure-and-publish-documents). Publishing requires the actual operator's approved details and recent owner password confirmation.
-3. Create individual staff accounts and assign each a role at the relevant stores.
+3. Open **Доступ → Кухни и устройства**. Create one shared kitchen login per store, save its password, and approve each tablet/browser by its pairing code.
 4. For the supplied Я@Ша catalogue, follow the [explicit import procedure](docs/MENU_SOURCE.md). Do not assume that copying images also populates the database.
 
 Use fictional operator details only in an isolated demonstration or test environment. Publication of documents does not make foreign hosting suitable for a real-data launch.
@@ -98,7 +98,7 @@ The normal PostgreSQL volume survives `down`. Run the start command again to res
 | Kitchen | Active queue; status changes; ETA presets; cancellation with a reason; availability controls; operational pause; new-order sound |
 | Store management | Products, prices, options, composition fields, shop information and opening hours; permanent product deletion with confirmation |
 | Owner workspace | Overview, Stores, Staff and Analytics; shared owner-managed menu; local kitchen stop lists; store lifecycle and owner stops |
-| Access | Individual accounts, owner/manager/worker permissions, store assignments, temporary passwords and session revocation |
+| Access | Separate owner/provider access, one shared kitchen login per store, approved devices, password rotation and session revocation |
 | Reporting | Store and combined statistics, completed-order value, trends, product totals, order history and activity |
 | Privacy controls | Versioned policy/consent, optional-field consent, verified rights requests, explicit retention activation and deletion-journal recovery |
 
@@ -111,7 +111,7 @@ Not implemented: delivery, online payments, customer accounts, loyalty, financia
 - Order submission is retry-safe. After an ambiguous failure, retry the **same frozen payload and request key**; do not create a fresh attempt.
 - Customers need the private tracking link. Order numbers alone cannot retrieve orders.
 - Browser history is local to this origin and browser. Clearing storage removes saved links; there is no customer account or device sync.
-- Customers may leave name/comment blank and collect by number. Entering those optional fields requires separate consent.
+- Customers collect by order number; checkout does not ask for a name. An optional preparation comment requires separate consent.
 - A pause or owner stop blocks new orders, not fulfilment of accepted ones. Several intake blockers can apply at once.
 - Analytics describe orders created during a Moscow-date range. Completed-order value is not verified revenue or profit.
 - Frontend edits reload through Vite. Go changes require rebuilding the API; see [development](docs/DEVELOPMENT.md#change-the-application).

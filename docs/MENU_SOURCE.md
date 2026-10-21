@@ -16,7 +16,7 @@ docker compose -f compose.yaml -f compose.vite.yaml -f compose.privacy.yaml exec
 
 For a hosted target, with its `DATABASE_URL` set securely, run from `backend/`: `go run ./cmd/catalog-import -store 1 -file ../config/menu-pickup.json -mode poster`, then repeat with `-apply` after review and backup. Identical repeated replacements are no-ops. Full historical Eats imports are refused once the poster is adopted, preventing old versions from returning. New drinks start unavailable until enabled locally; no standalone topping prices/portions are inferred from extra prices.
 
-After migration `011_business_catalog.sql`, owners manage **Общее меню** at `/owner/menu`. Prices, content and topping assignments are shared across stores; kitchens and managers manage local **Стоп-лист** availability only. Existing store product IDs and purchased snapshots remain intact. New offers start unavailable at every store. The initial migration retains conflicting old versions for review; the explicit poster reconciliation above resolves those conflicts and removes unlisted versions. The menu-copy action is retired.
+After migration `011_business_catalog.sql`, owners manage **Общее меню** at `/owner/menu`. Prices, content and topping assignments are shared across stores; kitchens manage local **Стоп-лист** availability only. Existing store product IDs and purchased snapshots remain intact. New offers start unavailable at every store. The initial migration retains conflicting old versions for review; the explicit poster reconciliation above resolves those conflicts and removes unlisted versions. The menu-copy action is retired.
 
 The following Eats import instructions describe the earlier source-import stage, before adoption of the poster. For the current approved list, use `-mode poster` above. The Go importer matches source identities in an explicitly selected store and updates the business catalogue transactionally. Preview performs the same checks and rolls back; `-apply` commits. Identical applied snapshots are no-ops and preserve subsequent owner edits. Photos must be deployed separately.
 
@@ -107,8 +107,9 @@ The dated snapshot helper refuses matches against canonical standalone topping o
 | --- | --- | --- |
 | Reviewed 21-item Eats menu | `prepare-yandex-menu-import.mjs` | Bundled menu/details/photos → repeatable SQL for explicit `STORE_ID` |
 | Initial 19-item catalogue | `prepare-menu-import.mjs` | Manifest → reviewed SQL for explicit `STORE_ID` |
-| Copy the original 19-item catalogue/settings to a new environment | `prepare-shop-transfer.mjs` | Legacy snapshot only; use the Eats importer for the new menu |
-| Ongoing edits | Kitchen Menu/Settings | Edit the actual selected store directly |
+| Fresh VPS: current published menu/settings | `prepare-vps-transfer.mjs` + `catalog-import -mode poster` | Reviewed 23-item public snapshot; staged settings/menu/stock, all target stores unpublished |
+| Copy the original 19-item catalogue/settings to an old environment | `prepare-shop-transfer.mjs` | Legacy pre-011 snapshot only; refuses the central catalogue |
+| Ongoing local operations | Kitchen Стоп-лист/Settings | Availability and permitted operations at the selected store |
 | Edit all stores | Owner **Общее меню** | Shared content/prices with independent local availability; copying is retired |
 | Restore orders/accounts and all database data | Backup/restore procedure | Not a catalogue import |
 
@@ -152,6 +153,41 @@ Duplicate matches abort the transaction. Changing image paths changes matching s
 Do not modify applied migrations to seed a running shop.
 
 ## Transfer current public settings and menu
+
+For a **fresh migrated VPS**, export published pickup points from the chosen HTTPS demonstration site:
+
+```text
+node scripts/prepare-vps-transfer.mjs https://source.example
+```
+
+The helper reads only public store/menu endpoints and verifies the bundled photos. It writes a content-addressed directory under ignored `artifacts/vps-transfer/`: a review summary, sanitized snapshot, a current `menu.json`, and separate preview/apply SQL for settings and availability. It neither authenticates to the source nor connects to a database. Prices, nutrition, modifier rules and local availability come from the chosen running source; item identities must match the approved 23-item poster. Different content across stores aborts preparation. Canonical toppings cannot be reconstructed from public menus; the helper refuses linked/standalone toppings instead of flattening them. Unpublished/archived stores are not exported.
+
+Review the files and back up the fresh target. Transfer this one directory to the VPS. Using the `dc` function from [VPS setup](DEPLOYMENT.md#ubuntu-vps-fresh-installation), from `/opt/yasha/app`:
+
+```bash
+transfer_dir=artifacts/vps-transfer/REPLACE_WITH_REVIEWED_DIRECTORY
+dc run --rm --no-deps backups --once
+
+# Preview settings; ROLLBACK leaves the target unchanged.
+dc exec -T db psql -X -U shawarma -d shawarma -v ON_ERROR_STOP=1 < "$transfer_dir/stores.preview.sql"
+# Apply only the reviewed settings; every imported point is unpublished.
+dc exec -T db psql -X -U shawarma -d shawarma -v ON_ERROR_STOP=1 < "$transfer_dir/stores.apply.sql"
+
+# Use the application importer for shared content and store-offer creation.
+dc cp "$transfer_dir/menu.json" api:/tmp/vps-menu.json
+dc exec -T api catalog-import -store 1 -mode poster -file /tmp/vps-menu.json
+dc exec -T api catalog-import -store 1 -mode poster -file /tmp/vps-menu.json -apply
+
+# Restore the reviewed per-store product/option stock, after checking content.
+dc exec -T db psql -X -U shawarma -d shawarma -v ON_ERROR_STOP=1 < "$transfer_dir/stock.preview.sql"
+dc exec -T db psql -X -U shawarma -d shawarma -v ON_ERROR_STOP=1 < "$transfer_dir/stock.apply.sql"
+```
+
+Stop on any error. These are separate transactions, so keep traffic blocked and finish all stages before acceptance. Settings refuse a target with orders, previous imports or edited seed settings; stock verifies the matching applied manifest and unchanged master content. Identical applied stages are no-ops and preserve later edits. Do not bypass guards to reuse this fresh-install tool on an operational business. The process preserves the new owner account and transfers no source accounts, sessions, orders, legal documents, consent evidence, billing activation or Telegram secrets. Source and destination product IDs need not match because historical orders are deliberately excluded. Review/publish points and configure the remaining launch prerequisites separately.
+
+### Legacy pre-central-catalogue transfer
+
+The following helper is only for a pre-011 database. It deliberately refuses the current central catalogue. Do not use it for the VPS transfer above.
 
 Use this for a fresh, migrated target that should receive current original-store public content without local orders, credentials or sessions.
 

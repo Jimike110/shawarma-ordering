@@ -86,8 +86,7 @@ func billingScalar(t *testing.T, s *Store, q string, args ...any) int64 {
 
 func TestBillingPermissionsActivationPricesAndFrozenRates(t *testing.T) {
 	s, a, owner, provider := billingFixture(t)
-	fixtureAccount(t, s, "worker", []Membership{{StoreID: 1, Role: "worker"}}, false)
-	worker := loginAccount(t, a, "worker", testPassword)
+	_, worker, _ := fixtureKitchenSession(t, s, 1)
 	for _, c := range []*http.Cookie{owner, worker} {
 		mustStatus(t, call(t, a, "GET", "/api/provider/summary", nil, c, ""), 403)
 	}
@@ -96,8 +95,8 @@ func TestBillingPermissionsActivationPricesAndFrozenRates(t *testing.T) {
 	}
 	var uid int64
 	s.DB.QueryRow("SELECT id FROM staff_accounts WHERE account_type='provider'").Scan(&uid)
-	mustStatus(t, call(t, a, "POST", fmt.Sprintf("/api/owner/users/%d/reset-password", uid), nil, owner, a.Config.Origin), 400)
-	mustStatus(t, call(t, a, "PUT", fmt.Sprintf("/api/owner/users/%d", uid), UserInput{Username: "provider", DisplayName: "No", Active: false}, owner, a.Config.Origin), 400)
+	mustStatus(t, call(t, a, "POST", fmt.Sprintf("/api/owner/users/%d/reset-password", uid), nil, owner, a.Config.Origin), 410)
+	mustStatus(t, call(t, a, "PUT", fmt.Sprintf("/api/owner/users/%d", uid), UserInput{Username: "provider", DisplayName: "No", Active: false}, owner, a.Config.Origin), 410)
 	accounts, e := s.Accounts(context.Background())
 	if e != nil {
 		t.Fatal(e)

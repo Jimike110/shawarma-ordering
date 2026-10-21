@@ -1,0 +1,41 @@
+# Use with compose.yaml and compose.privacy.yaml; see docs/DEPLOYMENT.md.
+x-bounded-logging: &bounded-logging
+  driver: local
+  options:
+    max-size: '10m'
+    max-file: '3'
+
+services:
+  db:
+    logging: *bounded-logging
+  api:
+    environment:
+      AUTO_MIGRATE: 'false'
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?Set the exact HTTPS business origin}
+      COOKIE_SECURE: 'true'
+    logging: *bounded-logging
+  web:
+    # The base file publishes only 127.0.0.1:5173, for private checks.
+    logging: *bounded-logging
+  backups:
+    logging: *bounded-logging
+  privacy-maintenance:
+    logging: *bounded-logging
+  caddy:
+    image: caddy:2-alpine
+    profiles: [public]
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Set the business domain without scheme or path}
+    ports: ['80:80', '443:443']
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web: { condition: service_healthy }
+    logging: *bounded-logging
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

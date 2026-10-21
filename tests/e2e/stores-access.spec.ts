@@ -20,7 +20,10 @@ async function choosePickup(page: Page, address: string) {
   await picker.getByRole('button', { name: 'Перейти к меню', exact: true }).click();
 }
 
-test('owner workspace and account management fit phones and desktop', async ({ page, request }) => {
+test('owner workspace and shared kitchen access fit phones and desktop', async ({
+  page,
+  request,
+}) => {
   await confirm(request);
   await page.context().addCookies((await request.storageState()).cookies);
   await page.goto('/owner');
@@ -31,17 +34,23 @@ test('owner workspace and account management fit phones and desktop', async ({ p
     await fits(page);
     await page.screenshot({ path: 'artifacts/access/owner-' + width + '.png', fullPage: false });
   }
-  await page.getByRole('link', { name: 'Сотрудники', exact: true }).click();
-  await page.getByRole('button', { name: 'Добавить сотрудника', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Новый сотрудник' });
-  await expect(dialog).toBeVisible();
-  await fits(page);
-  await dialog.getByLabel('Имя сотрудника').fill('Тестовый сотрудник');
-  await dialog.getByLabel('Логин', { exact: true }).fill('ui-worker');
-  await dialog.getByRole('button', { name: 'Создать и выдать пароль' }).click();
+  const store = await write(request, '/owner/stores', {
+    slug: 'ui-access-' + Date.now(),
+    name: 'Тестовая кухня',
+    address: 'Тестовый адрес',
+  });
+  await page.goto('/owner/staff?store_id=' + store.id);
+  await expect(page.getByRole('heading', { name: 'Доступ', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Добавить сотрудника', exact: true })).toHaveCount(
+    0,
+  );
+  await page.getByRole('button', { name: 'Создать логин точки', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Общий логин точки', exact: true });
+  await dialog.getByLabel('Логин', { exact: true }).fill('ui-kitchen-' + store.id);
+  await dialog.getByRole('button', { name: 'Сохранить', exact: true }).click();
   await expect(dialog).not.toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Временный пароль', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Я сохранил пароль' }).click();
+  await expect(page.getByText('Пароль точки — показан один раз', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Я сохранил пароль', exact: true }).click();
   await page.getByRole('link', { name: 'Аналитика', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Аналитика', exact: true })).toBeVisible();
   for (const width of [320, 390, 768, 1440]) {
@@ -60,19 +69,12 @@ test('owner changes their own password without self-resetting or losing the new 
 }) => {
   await page.context().addCookies((await request.storageState()).cookies);
   await page.goto('/owner');
-  await page.getByRole('link', { name: 'Сотрудники', exact: true }).click();
-  const self = page
-    .locator('.staff-user')
-    .filter({ has: page.getByRole('heading', { name: /TestOwner/ }) });
-  await self.locator('summary').click();
-  await expect(self.getByRole('button', { name: 'Выдать новый пароль', exact: true })).toHaveCount(
-    0,
-  );
+  await page.locator('.owner-account summary').click();
   const oldPassword = process.env.E2E_KITCHEN_PASSWORD!;
   const newPassword = 'owner-ui-personal-password';
   let changed = false;
   try {
-    await self.getByRole('link', { name: 'Сменить мой пароль', exact: true }).click();
+    await page.getByRole('link', { name: 'Сменить пароль', exact: true }).click();
     await expect(page).toHaveURL(/\/staff\/account$/);
     await expect(page.getByRole('heading', { name: 'Смена пароля', exact: true })).toBeVisible();
     expect((await page.request.get('/api/auth/me')).status()).toBe(200);
@@ -91,13 +93,21 @@ test('owner changes their own password without self-resetting or losing the new 
     ).toBeVisible();
   } finally {
     if (changed) {
+      // Stop dashboard polling before deliberately revoking its session in cleanup.
+      await page.goto('/staff/account');
+      await expect(page.getByRole('heading', { name: 'Смена пароля', exact: true })).toBeVisible();
       const restore = await page.request.post('/api/auth/change-password', {
         headers: { Origin: origin },
         data: { current_password: newPassword, password: oldPassword },
       });
       expect(restore.ok()).toBe(true);
-      await page.locator('.owner-account summary').click();
-      await page.getByRole('button', { name: 'Выйти', exact: true }).click();
+      // Direct API restoration replaces the cookie outside React's password form.
+      // Reset the browser session explicitly before exercising login again.
+      const logout = await page.request.post('/api/auth/logout', {
+        headers: { Origin: origin },
+      });
+      expect(logout.ok()).toBe(true);
+      await page.goto('/kitchen');
       await page.getByLabel('Логин', { exact: true }).fill('owner');
       await page.getByLabel('Пароль', { exact: true }).fill(oldPassword);
       await page.getByRole('button', { name: 'Войти', exact: true }).click();
@@ -113,20 +123,15 @@ test('owner changes their own password without self-resetting or losing the new 
   }
 });
 
-test('worker changes temporary password, runs a shift, and cannot lift an owner stop', async ({
-  page,
-  request,
-}) => {
+test('shared kitchen runs a shift and cannot lift an owner stop', async ({ page, request }) => {
   await confirm(request);
-  const issued = await write(request, '/owner/users', {
-    username: 'shift-worker',
-    display_name: 'Работник смены',
-    phone: '',
-    email: '',
-    active: true,
-    owner: false,
-    memberships: [{ store_id: 1, role: 'worker' }],
-  });
+  const issued = await write(
+    request,
+    '/owner/stores/1/kitchen-access',
+    { username: 'shift-kitchen', active: true, rotate_password: true },
+    'PUT',
+  );
+  const label = 'Shift tablet ' + Date.now();
   const menu = await (await request.get('/api/menu')).json();
   const p = menu.products.find((p: any) => p.available);
   const created = await write(request, '/orders', {
@@ -139,15 +144,18 @@ test('worker changes temporary password, runs a shift, and cannot lift an owner 
   });
   try {
     await page.goto('/staff/stores/1');
-    await page.getByLabel('Логин', { exact: true }).fill('shift-worker');
-    await page.getByLabel('Пароль', { exact: true }).fill(issued.temporary_password);
+    await page.getByLabel('Логин', { exact: true }).fill('shift-kitchen');
+    await page.getByLabel('Название устройства').fill(label);
+    await page.getByLabel('Пароль', { exact: true }).fill(issued.password);
     await page.getByRole('button', { name: 'Войти', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Задайте личный пароль' })).toBeVisible();
-    await page.getByLabel('Временный пароль', { exact: true }).fill(issued.temporary_password);
-    await page.getByLabel('Новый пароль', { exact: true }).fill('test-worker-long-password');
-    await page.getByLabel('Повторите новый пароль').fill('test-worker-long-password');
-    await page.getByRole('button', { name: 'Сохранить пароль' }).click();
-    await expect(page.getByRole('heading', { name: 'Кухня', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Подтвердите устройство' })).toBeVisible();
+    const access = await (await request.get('/api/owner/kitchen-access')).json();
+    const pending = access.devices.find((d: any) => d.state === 'pending' && d.label === label);
+    expect(pending).toBeTruthy();
+    await write(request, '/owner/kitchen-devices/' + pending.id, { action: 'approve' });
+    await expect(page.getByRole('heading', { name: 'Кухня', exact: true })).toBeVisible({
+      timeout: 12000,
+    });
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Кухня', exact: true })).toBeVisible();
     const card = page.locator('.kitchen-order').filter({ hasText: '№' + created.number });
@@ -192,8 +200,13 @@ test('worker changes temporary password, runs a shift, and cannot lift an owner 
       await fits(page);
       await page.screenshot({ path: 'artifacts/access/worker-' + width + '.png', fullPage: false });
     }
-    const reset = await write(request, '/owner/users/' + issued.user.id + '/reset-password', {});
-    expect(reset.temporary_password.length).toBeGreaterThanOrEqual(15);
+    const reset = await write(
+      request,
+      '/owner/stores/1/kitchen-access',
+      { username: 'shift-kitchen', active: true, rotate_password: true },
+      'PUT',
+    );
+    expect(reset.password.length).toBeGreaterThanOrEqual(15);
     await page.reload();
     await expect(page.getByRole('button', { name: 'Войти', exact: true })).toBeVisible();
   } finally {
@@ -265,7 +278,6 @@ test('separate store baskets, shared catalogue and cross-store checkout retry', 
     await page.getByRole('button', { name: 'Открыть корзину' }).click();
     await page.getByRole('button', { name: 'Оформить заказ' }).click();
     await expect(page).toHaveURL(/\/s\/second-e2e\/checkout$/);
-    await page.getByLabel('Ваше имя').fill('Гость второй точки');
     await page.getByRole('checkbox', { name: /Даю отдельное/ }).check();
     const payloads: string[] = [];
     let attempts = 0;

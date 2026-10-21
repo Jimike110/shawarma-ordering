@@ -55,7 +55,7 @@ test('owner routes, shared scope and responsive screens survive refresh and Back
   }
   await page.goto('/owner');
   await page.getByLabel('Точка', { exact: true }).selectOption(String(store.id));
-  await page.getByRole('link', { name: 'Сотрудники', exact: true }).click();
+  await page.getByRole('link', { name: 'Доступ', exact: true }).click();
   await expect(page).toHaveURL(new RegExp('/owner/staff\\?store_id=' + store.id));
   await page.reload();
   await expect(page.getByLabel('Точка', { exact: true })).toHaveValue(String(store.id));
@@ -177,66 +177,47 @@ test('store creation selects its unpublished draft without an unsaved-changes pr
   await expect(page.locator('.owner-store-row')).toContainText('Черновик');
 });
 
-test('staff editing keeps mixed-store assignments and resumes a frozen change after confirmation', async ({
+test('shared kitchen access resumes the original store action after password confirmation', async ({
   page,
   request,
 }) => {
   const store = await second(request);
-  await confirm(request);
-  const issued = await write(request, '/owner/users', {
-    username: 'mixed-' + Date.now(),
-    display_name: 'Смешанные назначения',
-    phone: '',
-    email: '',
-    active: true,
-    owner: false,
-    memberships: [
-      { store_id: 1, role: 'manager' },
-      { store_id: store.id, role: 'worker' },
-    ],
-  });
   await owner(page, request);
   await page.goto('/owner/staff?store_id=' + store.id);
-  const row = page.locator('.owner-staff-row').filter({ hasText: 'Смешанные назначения' });
-  await row.locator('summary').click();
-  await row.getByRole('button', { name: 'Изменить доступ' }).click();
-  const modal = page.getByRole('dialog', { name: 'Доступ сотрудника', exact: true });
-  await expect(modal.getByRole('checkbox', { name: /Белорусская/ })).toBeChecked();
-  await expect(
-    modal.getByRole('checkbox', { name: store.settings.address, exact: true }),
-  ).toBeChecked();
-  await modal.getByLabel('Имя сотрудника').fill('Сохранённые назначения');
-  let calls = 0;
-  await page.route('**/api/owner/users/' + issued.user.id, async (route) => {
+  await expect(page.getByRole('button', { name: 'Добавить сотрудника', exact: true })).toHaveCount(
+    0,
+  );
+  await expect(page.getByLabel('Найти сотрудника')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Создать логин точки', exact: true }).click();
+  const modal = page.getByRole('dialog', { name: 'Общий логин точки', exact: true });
+  const username = 'shared-review-' + Date.now();
+  await modal.getByLabel('Логин', { exact: true }).fill(username);
+  const payloads: string[] = [];
+  await page.route('**/api/owner/stores/' + store.id + '/kitchen-access', async (route) => {
     if (route.request().method() !== 'PUT') return route.continue();
-    calls++;
-    const data = route.request().postDataJSON();
-    expect(data.memberships).toEqual([
-      { store_id: 1, role: 'manager' },
-      { store_id: store.id, role: 'worker' },
-    ]);
-    if (calls === 1)
+    payloads.push(route.request().postData()!);
+    if (payloads.length === 1)
       return route.fulfill({
         status: 403,
-        contentType: 'application/json',
-        body: JSON.stringify({ error: 'Подтвердите пароль.', code: 'reauthentication_required' }),
+        json: { error: 'Подтвердите пароль.', code: 'reauthentication_required' },
       });
     return route.continue();
   });
-  await modal.getByRole('button', { name: 'Сохранить доступ' }).click();
+  await modal.getByRole('button', { name: 'Сохранить', exact: true }).click();
   const pw = page.getByRole('dialog', { name: 'Подтвердите пароль', exact: true });
   await expect(pw).toBeVisible();
   await pw.getByLabel('Ваш пароль').fill(process.env.E2E_KITCHEN_PASSWORD!);
   await pw.getByRole('button', { name: 'Подтвердить', exact: true }).click();
   await expect(modal).not.toBeVisible();
-  expect(calls).toBe(2);
-  const accounts = await (await request.get('/api/owner/users')).json();
-  expect(accounts.find((u: any) => u.id === issued.user.id).memberships).toHaveLength(2);
-  await page.getByRole('button', { name: 'Добавить сотрудника', exact: true }).click();
-  const newModal = page.getByRole('dialog', { name: 'Новый сотрудник', exact: true });
-  await expect(
-    newModal.getByRole('checkbox', { name: store.settings.address, exact: true }),
-  ).toBeChecked();
+  expect(payloads).toHaveLength(2);
+  expect(new Set(payloads).size).toBe(1);
+  await expect(page.getByText('Пароль точки — показан один раз', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Я сохранил пароль', exact: true }).click();
+  const state = await (await request.get('/api/owner/kitchen-access')).json();
+  expect(
+    state.accounts.filter((u: any) => u.kitchen_store_id === store.id && u.active),
+  ).toHaveLength(1);
+  expect(state.accounts.find((u: any) => u.kitchen_store_id === store.id).username).toBe(username);
 });
 
 test('overlapping blockers stay visible and delayed reports never show the previous store', async ({
@@ -317,7 +298,7 @@ test('privacy drafts warn on navigation and remain distinct from published docum
   await expect(page.getByText('Есть несохранённые изменения', { exact: true })).toBeVisible();
   await Promise.all([
     page.waitForEvent('dialog').then((dialog) => dialog.dismiss()),
-    page.getByRole('link', { name: 'Сотрудники', exact: true }).click(),
+    page.getByRole('link', { name: 'Доступ', exact: true }).click(),
   ]);
   await expect(input).toHaveValue('Несохранённый оператор');
   await Promise.all([
@@ -343,38 +324,38 @@ test('large lists, archived selection and empty states keep filters in the URL',
     intake_blockers: i === 19 ? ['archived'] : [],
     accepting_orders: i !== 19,
   }));
-  const staff = Array.from({ length: 80 }, (_, i) => ({
+  const devices = Array.from({ length: 80 }, (_, i) => ({
     id: 1000 + i,
-    username: 'fixture-' + i,
-    display_name: i === 0 ? 'Отключённый владелец' : 'Сотрудник ' + i,
-    phone: '',
-    email: '',
-    owner: i === 0,
-    active: i !== 0,
-    password_required: false,
-    last_login_at: null,
-    memberships: i === 0 ? [] : [{ store_id: (i % 20) + 1, role: i % 2 ? 'worker' : 'manager' }],
+    label: 'Планшет ' + i,
+    state: 'approved',
+    pairing_code: '',
+    pending_until: '',
+    store_id: (i % 20) + 1,
+    last_seen_at: null,
+    login_until: null,
+    app_version: 'test',
+    monitoring: false,
+    audio_ready: false,
+    volume: 50,
+    connection_ok: false,
+    online: false,
+    healthy: false,
   }));
   await page.route('**/api/owner/stores', (r) => r.fulfill({ json: points }));
-  await page.route('**/api/owner/users', (r) => r.fulfill({ json: staff }));
+  await page.route('**/api/owner/kitchen-access', (r) =>
+    r.fulfill({ json: { accounts: [], devices, server_time: new Date().toISOString() } }),
+  );
   await page.goto('/owner/stores');
   await expect(page.locator('.owner-store-row')).toHaveCount(19);
   await page.getByLabel('Точка', { exact: true }).selectOption('20');
   await expect(page.locator('.owner-store-row')).toHaveCount(1);
   await expect(page.getByLabel('Состояние')).toHaveValue('archive');
-  await page.getByRole('link', { name: 'Сотрудники', exact: true }).click();
-  await expect(page.locator('.owner-staff-row')).toHaveCount(5);
-  await expect(
-    page.locator('.owner-staff-row').filter({ hasText: 'Отключённый владелец' }),
-  ).toContainText('Доступ отключён');
-  await page.getByLabel('Найти сотрудника').fill('fixture-19');
-  await expect(page.locator('.owner-staff-row')).toHaveCount(1);
+  await page.getByRole('link', { name: 'Доступ', exact: true }).click();
+  await expect(page.locator('.kitchen-device-row')).toHaveCount(4);
+  await expect(page.getByLabel('Найти сотрудника')).toHaveCount(0);
   await page.reload();
-  await expect(page.getByLabel('Найти сотрудника')).toHaveValue('fixture-19');
-  await page.getByLabel('Найти сотрудника').fill('нет совпадений');
-  await expect(
-    page.getByText('Сотрудников с такими условиями нет. Проверьте выбранную точку и фильтры.'),
-  ).toBeVisible();
+  await expect(page.getByLabel('Точка', { exact: true })).toHaveValue('20');
+  await expect(page.locator('.kitchen-device-row')).toHaveCount(4);
   await page.goto('/owner/staff');
   for (const width of [320, 1440]) {
     await page.setViewportSize({ width, height: 900 });

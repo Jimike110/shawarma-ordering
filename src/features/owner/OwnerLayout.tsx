@@ -13,7 +13,7 @@ import {
 import {
   LayoutDashboard,
   MapPin,
-  Users,
+  KeyRound,
   ChartNoAxesCombined,
   ShieldCheck,
   MessageCircle,
@@ -30,7 +30,7 @@ import { OwnerLoading, ActionMenu, RefreshStatus } from '@/features/owner/OwnerU
 const destinations = [
   { path: '/owner', label: 'Обзор', icon: LayoutDashboard },
   { path: '/owner/stores', label: 'Точки', icon: MapPin },
-  { path: '/owner/staff', label: 'Сотрудники', icon: Users },
+  { path: '/owner/staff', label: 'Доступ', icon: KeyRound },
   { path: '/owner/analytics', label: 'Аналитика', icon: ChartNoAxesCombined },
 ];
 

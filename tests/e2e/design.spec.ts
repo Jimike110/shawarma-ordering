@@ -60,7 +60,6 @@ test('local Cyrillic font, product quantity builder, and checkout fit every scre
     await details.getByRole('button', { name: /В корзину ·/ }).click();
     await page.getByRole('button', { name: 'Открыть корзину' }).click();
     await page.getByRole('button', { name: 'Оформить заказ' }).click();
-    await page.getByLabel('Ваше имя').fill('Гость');
     await page.getByRole('checkbox', { name: /Даю отдельное/ }).check();
     for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: width > 720 ? 1000 : 844 });

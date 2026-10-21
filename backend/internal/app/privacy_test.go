@@ -260,9 +260,8 @@ func TestPrivacyRightsAuthorization(t *testing.T) {
 		t.Fatal(e)
 	}
 	data := map[string]any{"order_id": o.ID, "store_id": 1, "kind": "withdrawal"}
-	for _, role := range []string{"worker", "manager"} {
-		fixtureAccount(t, s, "privacy-"+role, []Membership{{1, role}}, false)
-		cookie := loginAccount(t, a, "privacy-"+role, testPassword)
+	for range 2 {
+		_, cookie, _ := fixtureKitchenSession(t, s, 1)
 		for _, route := range []struct {
 			method, path string
 			body         any

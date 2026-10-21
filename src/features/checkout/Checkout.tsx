@@ -30,7 +30,6 @@ export function Checkout() {
   const storeId = menu?.store?.id ?? 1;
   const shopPath = useShopPath();
   const [pending, setPending] = useState<Attempt | null>(() => readAttempt(storeId));
-  const [name, setName] = useState(() => pending?.payload.name ?? '');
   const [note, setNote] = useState(() => pending?.payload.note ?? '');
   const [acceptedVersion, setAcceptedVersion] = useState<number | null>(() =>
     pending?.payload.privacy?.accepted ? pending.payload.privacy.consent_version : null,
@@ -88,13 +87,10 @@ export function Checkout() {
     event.preventDefault();
     if (submitting.current || permissionBusy || !menu || (!pending && (invalid || !accepting)))
       return;
-    if (
-      !pending &&
-      (!privacy || ((name.trim() || note.trim()) && acceptedVersion !== privacy.id))
-    ) {
+    if (!pending && (!privacy || (note.trim() && acceptedVersion !== privacy.id))) {
       setError(
         privacy
-          ? 'Для имени и комментария отметьте отдельное согласие или оставьте поля пустыми.'
+          ? 'Для комментария отметьте отдельное согласие или оставьте его пустым.'
           : 'Не удалось загрузить документы оператора. Обновите страницу.',
       );
       return;
@@ -143,7 +139,8 @@ export function Checkout() {
       ),
       payload: {
         store_id: storeId,
-        name: name.trim(),
+        // Keep the legacy contract and frozen retries; new orders need no customer name.
+        name: '',
         note: note.trim(),
         privacy: {
           notice_version: privacy!.id,
@@ -233,19 +230,8 @@ export function Checkout() {
           </section>
           <section className="panel checkout-section">
             <h2>
-              <span className="section-number">2</span> Ваши данные
+              <span className="section-number">2</span> Пожелания к заказу
             </h2>
-            <label>
-              Ваше имя <span className="optional">необязательно</span>
-              <input
-                autoComplete="given-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                maxLength={60}
-                placeholder="Имя для выдачи заказа"
-                disabled={busy || !!pending}
-              />
-            </label>
             <label>
               Комментарий к заказу <span className="optional">необязательно</span>
               <textarea
@@ -276,7 +262,9 @@ export function Checkout() {
                     rel="noopener noreferrer"
                     to={'/consent?version=' + privacy.id}
                   >
-                    согласие на обработку имени и комментария
+                    {pending?.payload.name
+                      ? 'согласие на обработку необязательных данных заказа'
+                      : 'согласие на обработку комментария'}
                   </Link>
                   . Необязательно для заказа по номеру.
                 </span>

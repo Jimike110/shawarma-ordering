@@ -35,6 +35,11 @@ type accountKey struct{}
 
 type storeKey struct{}
 
+// Personal accounts are reserved for owners; kitchen access belongs to a store.
+func (u Account) supportedLogin() bool {
+	return (u.AccountType == "person" && u.Owner) || u.AccountType == "kitchen" || u.AccountType == "provider"
+}
+
 func shopID(ctx context.Context) int64 {
 	if id, ok := ctx.Value(storeKey{}).(int64); ok {
 		return id
@@ -60,11 +65,6 @@ func (u Account) Role(id int64) string {
 	}
 	if u.Owner {
 		return "owner"
-	}
-	for _, m := range u.Memberships {
-		if m.StoreID == id {
-			return m.Role
-		}
 	}
 	return ""
 }

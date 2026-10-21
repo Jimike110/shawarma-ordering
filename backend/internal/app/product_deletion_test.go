@@ -14,10 +14,8 @@ import (
 func TestProductDeletionPermissionsAndReceipts(t *testing.T) {
 	s, a, owner := accessFixture(t)
 	second := fixtureShop(t, a, owner)
-	fixtureAccount(t, s, "worker", []Membership{{1, "worker"}}, false)
-	fixtureAccount(t, s, "manager", []Membership{{1, "manager"}, {second.ID, "worker"}}, false)
-	worker := loginAccount(t, a, "worker", testPassword)
-	manager := loginAccount(t, a, "manager", testPassword)
+	_, worker, _ := fixtureKitchenSession(t, s, 1)
+	_, manager, _ := fixtureKitchenSession(t, s, second.ID)
 	ctx := context.Background()
 	other, e := s.SaveProduct(shopContext(ctx, second.ID), Product{Name: "Other store", Price: 300, Image: "/images/classic.jpg", Available: true})
 	if e != nil {
