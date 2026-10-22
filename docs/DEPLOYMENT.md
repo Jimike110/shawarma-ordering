@@ -90,6 +90,8 @@ Secure cookies require HTTPS for staff login. This loopback HTTP check only prov
 
 Point the domain's A record to the VPS public IPv4. Remove/correct stale AAAA records unless that IPv6 address serves this installation. Check DNS from independent resolvers before starting ingress. Validate the proxy configuration without starting its server:
 
+Set `APP_DOMAIN` to the main domain without `www`. Point `www` to the same VPS using an A record or a CNAME to that domain. Caddy obtains HTTPS certificates for both names and redirects `www` to the main domain, preserving the path and query. Keep `PUBLIC_ORIGIN`, Telegram links and the APK origin on the main domain. After changing the Caddyfile, validate it and reload Caddy; application images and database migrations are not needed for this proxy-only change.
+
 ```bash
 dc run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 ```

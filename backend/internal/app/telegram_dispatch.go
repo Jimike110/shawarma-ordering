@@ -34,27 +34,50 @@ type telegramResponse struct {
 
 func (a *API) telegramRequest(ctx context.Context, method string, payload any) (telegramResponse, int, time.Duration, error) {
 	var out telegramResponse
-	sendCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	var result any
+	if method == "getMe" {
+		result = &out.Result
+	}
+	code, retry, err := a.telegramJSON(ctx, method, payload, result, 2*time.Second, 64<<10)
+	out.OK, out.Code = err == nil, code
+	return out, code, retry, err
+}
+
+// Network errors deliberately omit the request URL: it contains the bot token.
+func (a *API) telegramJSON(ctx context.Context, method string, payload, result any, timeout time.Duration, limit int64) (int, time.Duration, error) {
+	var out struct {
+		OK         bool `json:"ok"`
+		Code       int  `json:"error_code"`
+		Parameters struct {
+			Retry int64 `json:"retry_after"`
+		} `json:"parameters"`
+		Result json.RawMessage `json:"result"`
+	}
+	sendCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	req, e := http.NewRequestWithContext(sendCtx, "POST", "https://api.telegram.org/bot"+a.Config.Telegram.BotToken+"/"+method, strings.NewReader(string(mustJSON(payload))))
 	if e != nil {
-		return out, 0, 0, errors.New("telegram request configuration")
+		return 0, 0, errors.New("telegram request configuration")
 	}
 	req.Header.Set("Content-Type", "application/json")
 	client := a.Config.Telegram.Client
 	if client == nil {
-		client = &http.Client{Timeout: 2 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+		client = &http.Client{Timeout: timeout, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	}
 	res, e := client.Do(req)
 	if e != nil {
-		return out, 0, 0, errors.New("telegram transport unavailable")
+		return 0, 0, errors.New("telegram transport unavailable")
 	}
 	defer res.Body.Close()
-	if json.NewDecoder(io.LimitReader(res.Body, 64<<10)).Decode(&out) != nil {
-		return out, res.StatusCode, 0, errors.New("telegram invalid response")
+	data, err := io.ReadAll(io.LimitReader(res.Body, limit+1))
+	if err != nil || int64(len(data)) > limit || json.Unmarshal(data, &out) != nil {
+		return res.StatusCode, 0, errors.New("telegram invalid response")
 	}
 	if out.OK && res.StatusCode == 200 {
-		return out, 200, 0, nil
+		if result != nil && (len(out.Result) == 0 || string(out.Result) == "null" || json.Unmarshal(out.Result, result) != nil) {
+			return 200, 0, errors.New("telegram invalid result")
+		}
+		return 200, 0, nil
 	}
 	code := out.Code
 	if code == 0 {
@@ -62,7 +85,7 @@ func (a *API) telegramRequest(ctx context.Context, method string, payload any) (
 	}
 	// Leave room for the cooldown safety margin even for an invalid huge response.
 	retry := time.Duration(min(max(out.Parameters.Retry, 0), int64((1<<63-1-int64(time.Second))/int64(time.Second)))) * time.Second
-	return out, code, retry, errors.New("telegram delivery rejected")
+	return code, retry, errors.New("telegram delivery rejected")
 }
 
 type telegramJob struct {
@@ -221,6 +244,15 @@ func (a *API) finishTelegram(ctx context.Context, lease string, j telegramJob, c
 func (a *API) DispatchTelegram(ctx context.Context, batch int) (int, error) {
 	if !a.Store.Telegram.configured() {
 		return 0, nil
+	}
+	if a.Config.Telegram.UpdateMode == "long_polling" {
+		var ready bool
+		if err := a.Store.DB.QueryRowContext(ctx, "SELECT COALESCE(caught_up AND last_success_at>now()-interval '60 seconds',false) FROM telegram_polling WHERE id=1").Scan(&ready); err != nil {
+			return 0, err
+		}
+		if !ready {
+			return 0, nil
+		}
 	}
 	if batch < 1 || batch > 50 {
 		return 0, errors.New("invalid dispatch batch")

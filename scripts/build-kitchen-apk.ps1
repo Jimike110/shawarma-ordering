@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory=$true)][string]$Origin,
-    [int]$VersionCode = 4,
-    [string]$VersionName = '1.0.3',
+    [int]$VersionCode = 5,
+    [string]$VersionName = '1.0.4',
     [string]$InstalledGradle = '',
     [string]$JavaHome = '',
     [string]$AndroidSdk = '',

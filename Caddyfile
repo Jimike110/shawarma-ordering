@@ -6,6 +6,10 @@
 	}
 }
 
+www.{$APP_DOMAIN} {
+	redir https://{$APP_DOMAIN}{uri} 308
+}
+
 {$APP_DOMAIN} {
 	# Route directly to Go: sending API traffic through nginx would replace the
 	# customer's address with the proxy address and combine their throttle limits.

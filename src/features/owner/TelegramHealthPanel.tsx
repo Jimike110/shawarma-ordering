@@ -16,6 +16,10 @@ type Health = {
   cooldown_until: string | null;
   error_code: string;
   last_error_at: string | null;
+  update_mode?: 'webhook' | 'long_polling';
+  api_ip_override?: boolean;
+  last_poll_at?: string | null;
+  poll_error_code?: string;
 };
 
 const moscowDate = (value: string) =>
@@ -47,6 +51,26 @@ export function TelegramHealthPanel({ run, busy }: { run: Action; busy: boolean 
       ) : (
         <>
           <p>{h.configured ? '@' + h.bot_username : 'Интеграция не настроена или выключена.'}</p>
+          {h.configured && h.update_mode === 'long_polling' && (
+            <>
+              <p>
+                Команды бота: сервер получает обновления из Telegram.
+                {h.last_poll_at
+                  ? ' Последняя связь: ' + moscowDate(h.last_poll_at) + '.'
+                  : ' Ожидаем подключения.'}
+              </p>
+              {(h.poll_error_code ||
+                (h.last_poll_at && Date.now() - Date.parse(h.last_poll_at) > 75000)) && (
+                <Notice>
+                  Получение команд Telegram прервано. Сервер повторяет подключение; проверьте его
+                  связь с Telegram.
+                </Notice>
+              )}
+            </>
+          )}
+          {h.configured && h.api_ip_override && (
+            <p className="fine-print">Используется временный сетевой маршрут к Telegram.</p>
+          )}
           {h.paused_code && (
             <Notice>
               Отправка приостановлена:{' '}

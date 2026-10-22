@@ -20,7 +20,17 @@ func (a *API) telegramHealth(w http.ResponseWriter, r *http.Request) {
 		fail(w, e)
 		return
 	}
-	reply(w, 200, map[string]any{"configured": a.Store.Telegram.configured(), "bot_username": a.Config.Telegram.BotUsername, "pending": pending, "failed": failed, "oldest_pending_at": oldest, "last_dispatch_at": last, "last_sent_at": sent, "error_code": code, "paused_code": pause, "cooldown_until": cooldown, "last_error_at": lastError})
+	var pollSuccess *time.Time
+	var pollError string
+	if e = a.Store.DB.QueryRowContext(r.Context(), "SELECT last_success_at,error_code FROM telegram_polling WHERE id=1").Scan(&pollSuccess, &pollError); e != nil {
+		fail(w, e)
+		return
+	}
+	mode := a.Config.Telegram.UpdateMode
+	if mode == "" {
+		mode = "webhook"
+	}
+	reply(w, 200, map[string]any{"configured": a.Store.Telegram.configured(), "bot_username": a.Config.Telegram.BotUsername, "pending": pending, "failed": failed, "oldest_pending_at": oldest, "last_dispatch_at": last, "last_sent_at": sent, "error_code": code, "paused_code": pause, "cooldown_until": cooldown, "last_error_at": lastError, "update_mode": mode, "api_ip_override": a.Config.Telegram.APIIPv4 != "", "last_poll_at": pollSuccess, "poll_error_code": pollError})
 }
 
 func (a *API) telegramRecover(w http.ResponseWriter, r *http.Request) {

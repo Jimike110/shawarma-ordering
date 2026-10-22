@@ -1,5 +1,6 @@
 ﻿param(
   [Parameter(Mandatory = $true)][string]$Origin,
+  [ValidateSet('webhook', 'long_polling')][string]$UpdateMode = 'webhook',
   [switch]$RemoveWebhook
 )
 $ErrorActionPreference = 'Stop'
@@ -26,13 +27,17 @@ if ($RemoveWebhook) {
   Write-Output 'Webhook and temporary order menu removed. Stop the temporary tunnel too.'
   exit
 }
-Invoke-Bot 'setWebhook' @{
-  url = $Origin.TrimEnd('/') + '/api/telegram/webhook'
-  secret_token = $env:TELEGRAM_WEBHOOK_SECRET
-  allowed_updates = @('message', 'my_chat_member')
-  max_connections = 2
+if ($UpdateMode -eq 'long_polling') {
+  Invoke-Bot 'deleteWebhook' @{ drop_pending_updates = $false }
+} else {
+  Invoke-Bot 'setWebhook' @{
+    url = $Origin.TrimEnd('/') + '/api/telegram/webhook'
+    secret_token = $env:TELEGRAM_WEBHOOK_SECRET
+    allowed_updates = @('message', 'my_chat_member')
+    max_connections = 2
+  }
 }
 Invoke-Bot 'setChatMenuButton' @{
   menu_button = @{ type = 'web_app'; text = 'Заказать'; web_app = @{ url = $Origin.TrimEnd('/') + '/tg/' } }
 }
-Write-Output 'Test webhook and order menu configured. Main Mini App setup in BotFather is optional for startapp links; bot buttons open the Mini App directly.'
+Write-Output "Order menu configured; incoming update mode: $UpdateMode. Long polling requires the standalone VPS worker. Main Mini App setup in BotFather is optional for startapp links."

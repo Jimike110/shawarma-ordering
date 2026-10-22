@@ -99,6 +99,10 @@ test('Telegram health keeps stale results and resumes a confirmed recovery once 
             last_sent_at: null,
             cooldown_until: null,
             oldest_pending_at: '2026-10-19T00:00:00Z',
+            update_mode: 'long_polling',
+            api_ip_override: true,
+            last_poll_at: null,
+            poll_error_code: recovered ? '' : 'poll_unavailable',
           },
         }),
   );
@@ -125,6 +129,7 @@ test('Telegram health keeps stale results and resumes a confirmed recovery once 
     .locator('section.owner-section')
     .filter({ has: page.getByRole('heading', { name: 'Уведомления Telegram', exact: true }) });
   await expect(panel.getByText('@FixtureBot')).toBeVisible();
+  await expect(panel.getByText(/Получение команд Telegram прервано/)).toBeVisible();
   await mkdir('artifacts/telegram-review', { recursive: true });
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });

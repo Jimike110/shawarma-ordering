@@ -36,6 +36,9 @@ func main() {
 		addr = ":8080"
 	}
 	api := app.New(store, config)
+	if err := api.ResetTelegramReceiver(ctx); err != nil {
+		log.Fatalf("telegram receiver preparation failed (%T)", err)
+	}
 	server := &http.Server{Addr: addr, Handler: api, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second}
 	stop := make(chan os.Signal, 1)
 	maintenanceContext, stopMaintenance := context.WithCancel(context.Background())
@@ -46,6 +49,11 @@ func main() {
 		api.RunTelegramWorker(maintenanceContext)
 	}()
 	maintenanceDone := make(chan struct{})
+	updatesDone := make(chan struct{})
+	go func() {
+		defer close(updatesDone)
+		api.RunTelegramUpdates(maintenanceContext)
+	}()
 	go func() {
 		defer close(maintenanceDone)
 		ticker := time.NewTicker(time.Hour)
@@ -78,4 +86,5 @@ func main() {
 	stopMaintenance()
 	<-maintenanceDone
 	<-telegramDone
+	<-updatesDone
 }

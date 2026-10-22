@@ -8,6 +8,7 @@ netlify/functions
 playwright-report
 test-results
 artifacts
+**/artifacts
 backups
 privacy-journal
 **/deletions.jsonl

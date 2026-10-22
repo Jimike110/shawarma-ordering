@@ -20,7 +20,7 @@ Prices are integer rubles. Timestamps are ISO/RFC3339 values; use Moscow time fo
 
 ## Telegram delivery administration
 
-The owner overview uses `GET /api/owner/telegram/health` for business-wide `configured`, `bot_username`, `pending`, `failed`, `oldest_pending_at`, `last_dispatch_at`, `last_sent_at`, `error_code`, `last_error_at`, `paused_code` and `cooldown_until`. Counts exclude expired order access and command replies. This reveals no recipient IDs or customer content.
+The owner overview uses `GET /api/owner/telegram/health` for business-wide `configured`, `bot_username`, `pending`, `failed`, `oldest_pending_at`, `last_dispatch_at`, `last_sent_at`, `error_code`, `last_error_at`, `paused_code` and `cooldown_until`. Inbound transport adds `update_mode`, `api_ip_override` (boolean only), `last_poll_at` and `poll_error_code`. Counts exclude expired order access and command replies. This reveals no recipient IDs or customer content.
 
 `POST /api/owner/telegram/recover` accepts `{"retry_failed":false}`. It requires owner access, the configured Origin and password confirmation within five minutes. It verifies `getMe` against the configured bot username before resuming a configuration pause. Set `retry_failed:true` to requeue still-eligible failed jobs. It cannot restore erased subscriptions, bypass Telegram cooldowns or interrupt a live dispatch lease; those conflicts return 409. Repeated recovery does not duplicate outbox rows. Ambiguous external delivery can still result in a repeated message.
 

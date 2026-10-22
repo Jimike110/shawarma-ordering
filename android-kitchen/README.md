@@ -24,6 +24,8 @@ Use your actual installed paths and Gradle 8.13–8.14.x. `GRADLE_USER_HOME` can
 
 `-Offline` is available for an installed toolchain after all dependencies are cached. Exports include a `.sha256` file. The demonstration-origin build requires the new device APIs to be released together with the web app; it must not be represented as ready for real kitchen use before that deployment and physical acceptance.
 
+The build helper defaults to **1.0.4 / versionCode 5**. The business origin remains an explicit build argument; use `-Origin https://ya-sha.ru` for this business's VPS. When changing origin, sign with the existing key and increase the version code. Sign in with the destination database's kitchen account and obtain owner device approval there; cookies and approval from the demonstration site do not transfer automatically.
+
 ## Install and approve a tablet
 
 1. Verify the APK signature/checksum through a trusted channel. Transfer the signed APK privately and allow installation from that source temporarily. Keep the same package/signature for updates. Prefer a dedicated, patched business tablet with screen lock and physical access control.

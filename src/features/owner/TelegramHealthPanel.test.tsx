@@ -26,6 +26,21 @@ afterEach(() => {
 });
 
 describe('owner Telegram recovery', () => {
+  it('shows incoming connection failures separately from outgoing delivery', async () => {
+    vi.mocked(api).mockResolvedValue({
+      ...health,
+      paused_code: '',
+      error_code: '',
+      update_mode: 'long_polling',
+      api_ip_override: true,
+      last_poll_at: null,
+      poll_error_code: 'poll_unavailable',
+    });
+    render(<TelegramHealthPanel run={vi.fn()} busy={false} />);
+    await screen.findByText(/Получение команд Telegram прервано/);
+    expect(screen.getByText(/Используется временный сетевой маршрут/)).toBeInTheDocument();
+    expect(screen.getByText(/Ожидаем подключения/)).toBeInTheDocument();
+  });
   it('delegates one confirmed recovery with the original retry choice to owner reauthentication', async () => {
     vi.mocked(api).mockResolvedValue(health);
     vi.spyOn(window, 'confirm').mockReturnValue(true);
