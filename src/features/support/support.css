@@ -253,3 +253,9 @@ body:has(.support-launcher) .footer {
     bottom: calc(88px + env(safe-area-inset-bottom));
   }
 }
+/* Checkout owns the bottom action area; keep help in the page flow. */
+body:has(.checkout-submit) .support-launcher {
+  position: static;
+  width: fit-content;
+  margin: 16px auto calc(100px + max(env(safe-area-inset-bottom), var(--tg-bottom, 0px)));
+}
