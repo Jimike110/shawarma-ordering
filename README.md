@@ -1,5 +1,11 @@
 # Shawarma ordering
 
+<img width="3692" height="2380" alt="shawarma-ordering netlify app_s_medikov-3" src="https://github.com/user-attachments/assets/20ab6659-c9d2-4b39-94f5-b281ef33edaf" />
+<img width="4072" height="2380" alt="shawarma-ordering netlify app_owner" src="https://github.com/user-attachments/assets/9f8aaa99-ef69-4679-8248-e2e4ed5c8240" />
+<img width="4072" height="2380" alt="shawarma-ordering netlify app_staff_stores_1" src="https://github.com/user-attachments/assets/8a749296-14c3-4175-9933-f695808b2c3c" />
+
+
+
 A pickup-ordering application for **one business with one or more stores**. Customers order without an account, follow a private tracking link, collect their food and pay at the counter. Staff use the kitchen queue; owners manage stores, staff access and reports.
 
 The project uses React, TypeScript and Vite, a Go HTTP API, and PostgreSQL. It runs locally with Docker Compose. The interface is Russian; prices are whole rubles and business dates use Moscow time.
@@ -120,10 +126,6 @@ Not implemented: delivery, online payments, customer accounts, loyalty, financia
 
 The supplied reference shop is **Я@Ша**, at **Белорусская ул., 4, Санкт-Петербург**. The initial configuration file still uses **Я люблю шаверму** and **09:00–22:00**. Treat it as historical setup material: the store's saved settings determine current name, hours and availability.
 
-The approved live catalogue is **20 dishes and three drink entries from the owner's printed menu**, in `config/menu-pickup.json`. Use `catalog-import -mode poster` to reconcile existing menus. The 21-item Yandex Eats snapshot supplies matching photos/compositions and remains reference material; the earlier 19-item Maps snapshot is retained for legacy matching. Do not invent ingredients, allergens or contact details. See [menu provenance and import instructions](docs/MENU_SOURCE.md).
+The approved live catalogue is **20 dishes and three drink entries from the owner's printed menu**, in `config/menu-pickup.json`. Use `catalog-import -mode poster` to reconcile existing menus. The 21-item Yandex Eats snapshot supplies matching photos/compositions and remains reference material. Do not invent ingredients, allergens or contact details. See [menu provenance and import instructions](docs/MENU_SOURCE.md).
 
-## Documentation scope
 
-The guides describe repository behaviour, not the current health of a running server. Commands that migrate, import, restore, publish or erase data are identified explicitly. Documentation updates do not run those actions.
-
-Local sales/video documents remain in ignored files: [outreach](docs/OUTREACH.md) and [pitch video](docs/PITCH_VIDEO.md). They are not part of the application deployment.
